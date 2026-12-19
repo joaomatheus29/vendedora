@@ -30,6 +30,23 @@ export const stripeCustomers = mysqlTable("stripe_customers", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const stripeConnectedAccounts = mysqlTable("stripe_connected_accounts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  stripeAccountId: varchar("stripeAccountId", { length: 255 }).notNull().unique(),
+  country: varchar("country", { length: 2 }).notNull().default("BR"),
+  accountType: varchar("accountType", { length: 32 }).notNull().default("express"),
+  detailsSubmitted: boolean("detailsSubmitted").notNull().default(false),
+  chargesEnabled: boolean("chargesEnabled").notNull().default(false),
+  payoutsEnabled: boolean("payoutsEnabled").notNull().default(false),
+  onboardingStatus: varchar("onboardingStatus", { length: 32 }).notNull().default("in_progress"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type StripeConnectedAccount = typeof stripeConnectedAccounts.$inferSelect;
+export type InsertStripeConnectedAccount = typeof stripeConnectedAccounts.$inferInsert;
+
 export const subscriptions = mysqlTable("subscriptions", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),

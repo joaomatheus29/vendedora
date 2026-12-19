@@ -8,6 +8,7 @@ import {
   payments,
   premiumEntitlements,
   processedStripeEvents,
+  stripeConnectedAccounts,
   stripeCustomers,
   subscriptions,
   users,
@@ -344,6 +345,63 @@ export async function getStripeCustomerByStripeId(stripeCustomerId: string) {
     .where(eq(stripeCustomers.stripeCustomerId, stripeCustomerId))
     .limit(1);
   return result[0];
+}
+
+export async function getStripeConnectedAccount(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db
+    .select()
+    .from(stripeConnectedAccounts)
+    .where(eq(stripeConnectedAccounts.userId, userId))
+    .limit(1);
+  return result[0];
+}
+
+export async function getStripeConnectedAccountByStripeId(stripeAccountId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db
+    .select()
+    .from(stripeConnectedAccounts)
+    .where(eq(stripeConnectedAccounts.stripeAccountId, stripeAccountId))
+    .limit(1);
+  return result[0];
+}
+
+export async function upsertStripeConnectedAccount(input: {
+  userId: number;
+  stripeAccountId: string;
+  country: string;
+  accountType: string;
+  detailsSubmitted: boolean;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  onboardingStatus: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(stripeConnectedAccounts).values({
+    userId: input.userId,
+    stripeAccountId: input.stripeAccountId,
+    country: input.country,
+    accountType: input.accountType,
+    detailsSubmitted: input.detailsSubmitted,
+    chargesEnabled: input.chargesEnabled,
+    payoutsEnabled: input.payoutsEnabled,
+    onboardingStatus: input.onboardingStatus,
+  }).onDuplicateKeyUpdate({
+    set: {
+      userId: input.userId,
+      stripeAccountId: input.stripeAccountId,
+      country: input.country,
+      accountType: input.accountType,
+      detailsSubmitted: input.detailsSubmitted,
+      chargesEnabled: input.chargesEnabled,
+      payoutsEnabled: input.payoutsEnabled,
+      onboardingStatus: input.onboardingStatus,
+    },
+  });
 }
 
 export async function upsertStripeCustomer(input: {

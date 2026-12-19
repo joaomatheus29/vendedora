@@ -32,6 +32,9 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Retorno do checkout de produto mostrando confirmação pendente; nenhum pedido é considerado pago pela URL do navegador.
 - Dashboard financeiro sandbox em `/financeiro`, com totais, pedidos recentes e identificação do método Pix/cartão; administradores visualizam os pedidos da plataforma e demais usuários visualizam seus próprios testes.
 - Webhook Stripe assinado e idempotente atualizando pedidos por `checkout.session.completed`, `payment_intent.succeeded` e `payment_intent.payment_failed`.
+- Onboarding Stripe Connect Express em sandbox iniciado somente por usuário autenticado, com conta brasileira criada/reutilizada, Account Link de uso único e refresh autenticado.
+- Painel financeiro com status persistido de `details_submitted`, `charges_enabled` e `payouts_enabled`, sincronizável por consulta Stripe e evento `account.updated`.
+- A Vendedora não armazena chave Pix, dados bancários ou URLs de Account Link; no sandbox não há dinheiro real, e payouts/repasses reais continuam desabilitados.
 - Páginas públicas de termos, privacidade, reembolso e ajuda, com copy alinhada ao estado real do MVP.
 - Navegação responsiva e acessível.
 - Rotas públicas declaradas no manifesto.
@@ -39,7 +42,7 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 ## Fora do escopo atual
 
 - Entrega privada de arquivos e área do aluno para os produtos do sandbox.
-- Split de pagamento, Stripe Connect, repasses financeiros e cobrança em produção/live.
+- Split de pagamento, comissão, repasses/payouts financeiros reais e cobrança em produção/live.
 - Login e recuperação de conta específicos da plataforma.
 - Upload e entrega privada de arquivos.
 - Área do aluno, avaliações, antifraude e moderação automatizada.
@@ -61,3 +64,5 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Eventos Stripe redeliveridos não duplicam pagamentos ou concessões de acesso.
 - A rota `/pagamentos` mostra o histórico apenas para usuários autenticados.
 - O checkout sandbox usa apenas dados de teste da Stripe; não há promessa de entrega ou movimentação de dinheiro real.
+- O onboarding Connect aceita somente a conta do usuário autenticado, trata Account Links como URLs de uso único e não considera o retorno do navegador como conclusão.
+- Falhas da Stripe retornam mensagens genéricas ao cliente, sem expor segredos ou payloads brutos.

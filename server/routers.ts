@@ -4,6 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { createProductCheckoutSession, createProCheckoutSession } from "./payments";
+import { createStripeConnectOnboarding, getStripeConnectStatus, refreshStripeConnectStatus } from "./payments";
 import { createCreatorLead, getMarketplaceDashboard, getPaymentHistory, getPremiumEntitlement } from "./db";
 
 const leadAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -54,6 +55,14 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => createProductCheckoutSession(ctx.req, ctx.user, input.productSlug)),
     dashboard: protectedProcedure.query(({ ctx }) =>
       getMarketplaceDashboard(ctx.user.id, ctx.user.role === "admin")),
+  }),
+
+  connect: router({
+    status: protectedProcedure.query(({ ctx }) => getStripeConnectStatus(ctx.user.id)),
+    startOnboarding: protectedProcedure.mutation(({ ctx }) =>
+      createStripeConnectOnboarding(ctx.req, ctx.user)),
+    refreshStatus: protectedProcedure.mutation(({ ctx }) =>
+      refreshStripeConnectStatus(ctx.user.id)),
   }),
 
   creatorLeads: router({

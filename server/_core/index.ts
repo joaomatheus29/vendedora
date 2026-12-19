@@ -7,7 +7,7 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { stripeWebhookHandler } from "../payments";
+import { stripeConnectRefreshHandler, stripeWebhookHandler } from "../payments";
 
 async function startServer() {
   const app = express();
@@ -15,6 +15,8 @@ async function startServer() {
   // Stripe signatures are calculated over the exact request bytes. This route
   // must stay ahead of express.json so webhook verification remains valid.
   app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "2mb" }), stripeWebhookHandler);
+  // Stripe redirects here when a single-use Account Link expires or is reused.
+  app.get("/api/stripe/connect/refresh", stripeConnectRefreshHandler);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

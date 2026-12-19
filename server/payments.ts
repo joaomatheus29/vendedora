@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
-import type { AuthenticatedUser } from "./_core/sdk";
+import { sdk, type AuthenticatedUser } from "./_core/sdk";
 import {
   getStripeCustomerByStripeId,
+  getStripeConnectedAccount,
+  getStripeConnectedAccountByStripeId,
   hasProcessedStripeEvent,
   markStripeEventProcessed,
   getPremiumEntitlement,
@@ -11,6 +13,7 @@ import {
   upsertMarketplaceOrder,
   upsertPayment,
   upsertPremiumEntitlement,
+  upsertStripeConnectedAccount,
   upsertStripeCustomer,
   upsertSubscription,
 } from "./db";
@@ -21,6 +24,7 @@ type StripeEvent = {
   id: string;
   type: string;
   data: { object: StripeObject };
+  account?: string;
 };
 
 const STRIPE_API_URL = "https://api.stripe.com/v1";
@@ -118,6 +122,144 @@ async function stripePost(path: string, form: URLSearchParams) {
     throw new Error(message);
   }
   return payload;
+}
+
+async function stripeConnectRequest(path: string, method: "GET" | "POST", form?: URLSearchParams) {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${getStripeSecretKey()}`,
+  };
+  if (form) headers["Content-Type"] = "application/x-www-form-urlencoded";
+  const response = await fetch(`${STRIPE_API_URL}${path}`, {
+    method,
+    headers,
+    body: form?.toString(),
+  });
+
+  let payload: StripeObject = {};
+  try {
+    payload = await response.json() as StripeObject;
+  } catch {
+    // Keep the client-facing error generic if Stripe returns a non-JSON body.
+  }
+  if (!response.ok) {
+    console.error(`[Stripe Connect] API request failed (${response.status})`);
+    throw new Error("A Stripe não conseguiu processar o onboarding. Tente novamente.");
+  }
+  return payload;
+}
+
+function connectOnboardingStatus(detailsSubmitted: boolean, chargesEnabled: boolean, payoutsEnabled: boolean) {
+  if (payoutsEnabled) return "payouts_enabled";
+  if (chargesEnabled) return "charges_enabled";
+  if (detailsSubmitted) return "requirements_pending";
+  return "in_progress";
+}
+
+function emptyStripeConnectStatus() {
+  return {
+    hasAccount: false,
+    country: null,
+    accountType: null,
+    detailsSubmitted: false,
+    chargesEnabled: false,
+    payoutsEnabled: false,
+    onboardingStatus: "not_started",
+    updatedAt: null,
+  };
+}
+
+function publicStripeConnectStatus(account: Awaited<ReturnType<typeof getStripeConnectedAccount>>) {
+  if (!account) return emptyStripeConnectStatus();
+  return {
+    hasAccount: true,
+    country: account.country,
+    accountType: account.accountType,
+    detailsSubmitted: account.detailsSubmitted,
+    chargesEnabled: account.chargesEnabled,
+    payoutsEnabled: account.payoutsEnabled,
+    onboardingStatus: account.onboardingStatus,
+    updatedAt: account.updatedAt,
+  };
+}
+
+async function persistStripeConnectedAccount(userId: number, account: StripeObject) {
+  const stripeAccountId = getString(account.id);
+  if (!stripeAccountId) throw new Error("A Stripe não retornou uma conta conectada válida");
+  const detailsSubmitted = account.details_submitted === true;
+  const chargesEnabled = account.charges_enabled === true;
+  const payoutsEnabled = account.payouts_enabled === true;
+  await upsertStripeConnectedAccount({
+    userId,
+    stripeAccountId,
+    country: (getString(account.country) || "BR").toUpperCase(),
+    accountType: getString(account.type) || "express",
+    detailsSubmitted,
+    chargesEnabled,
+    payoutsEnabled,
+    onboardingStatus: connectOnboardingStatus(detailsSubmitted, chargesEnabled, payoutsEnabled),
+  });
+  return { stripeAccountId, detailsSubmitted, chargesEnabled, payoutsEnabled };
+}
+
+export async function getStripeConnectStatus(userId: number) {
+  return publicStripeConnectStatus(await getStripeConnectedAccount(userId));
+}
+
+async function connectOrigin(req: Request) {
+  const origin = browserOrigin(req);
+  const parsed = new URL(origin);
+  const localHttp = parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname);
+  if (parsed.protocol !== "https:" && !localHttp) {
+    throw new Error("O onboarding precisa de uma origem HTTPS segura");
+  }
+  return origin;
+}
+
+export async function createStripeConnectOnboarding(req: Request, user: AuthenticatedUser) {
+  const origin = await connectOrigin(req);
+  const existing = await getStripeConnectedAccount(user.id);
+  let account: StripeObject;
+
+  if (existing) {
+    account = await stripeConnectRequest(`/accounts/${encodeURIComponent(existing.stripeAccountId)}`, "GET");
+  } else {
+    const form = new URLSearchParams();
+    form.set("type", "express");
+    form.set("country", "BR");
+    if (user.email) form.set("email", user.email);
+    form.set("capabilities[card_payments][requested]", "true");
+    form.set("capabilities[transfers][requested]", "true");
+    form.set("metadata[user_id]", String(user.id));
+    account = await stripeConnectRequest("/accounts", "POST", form);
+  }
+
+  const persisted = await persistStripeConnectedAccount(user.id, account);
+  const linkForm = new URLSearchParams();
+  linkForm.set("account", persisted.stripeAccountId);
+  linkForm.set("refresh_url", `${origin}/api/stripe/connect/refresh`);
+  linkForm.set("return_url", `${origin}/financeiro?connect=return`);
+  linkForm.set("type", "account_onboarding");
+  const link = await stripeConnectRequest("/account_links", "POST", linkForm);
+  const url = getString(link.url);
+  if (!url) throw new Error("A Stripe não retornou um link de onboarding válido");
+  // Account Links are single-use. Never persist or log this URL.
+  return { url };
+}
+
+export async function refreshStripeConnectStatus(userId: number) {
+  const existing = await getStripeConnectedAccount(userId);
+  if (!existing) return emptyStripeConnectStatus();
+  const account = await stripeConnectRequest(`/accounts/${encodeURIComponent(existing.stripeAccountId)}`, "GET");
+  await persistStripeConnectedAccount(userId, account);
+  return getStripeConnectStatus(userId);
+}
+
+async function handleConnectedAccountUpdated(eventAccountId: string | undefined, account: StripeObject) {
+  const stripeAccountId = eventAccountId || getString(account.id);
+  if (!stripeAccountId) return;
+  const existing = await getStripeConnectedAccountByStripeId(stripeAccountId);
+  if (!existing) return;
+  await persistStripeConnectedAccount(existing.userId, { ...account, id: stripeAccountId });
 }
 
 export async function createProCheckoutSession(req: Request, user: AuthenticatedUser, interval: ProBillingInterval) {
@@ -336,6 +478,9 @@ async function handlePaymentIntentEvent(paymentIntent: StripeObject, status: str
 
 export async function processStripeEvent(event: StripeEvent) {
   switch (event.type) {
+    case "account.updated":
+      await handleConnectedAccountUpdated(event.account, event.data.object);
+      return;
     case "checkout.session.completed":
       await handleCheckoutCompleted(event.data.object);
       return;
@@ -352,6 +497,24 @@ export async function processStripeEvent(event: StripeEvent) {
       return;
     default:
       return;
+  }
+}
+
+export async function stripeConnectRefreshHandler(req: Request, res: Response) {
+  let user: AuthenticatedUser;
+  try {
+    user = await sdk.authenticateRequest(req);
+  } catch {
+    res.status(401).send("Entre na Vendedora para continuar o cadastro.");
+    return;
+  }
+
+  try {
+    const result = await createStripeConnectOnboarding(req, user);
+    res.redirect(303, result.url);
+  } catch (error) {
+    console.error("[Stripe Connect] Falha ao recriar o link de onboarding");
+    res.status(500).send("Não foi possível renovar o onboarding agora. Volte ao painel financeiro e tente novamente.");
   }
 }
 
