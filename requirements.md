@@ -15,6 +15,8 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Explorar com categorias, busca local e cards de produtos de demonstração.
 - Seção de confiança e explicação do modelo.
 - Página de captação para vendedores interessados.
+- Página Premium com comparação entre plano Essencial e Vendedora Pro.
+- Painel demonstrativo do criador com métricas, produtos e próximos passos.
 - Navegação responsiva e acessível.
 - Rotas públicas declaradas no manifesto.
 
@@ -34,3 +36,4 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - A experiência funciona em mobile e desktop.
 - A aplicação compila sem erros TypeScript.
 - As rotas `/`, `/explorar`, `/vender` e `/sobre` retornam conteúdo; `/404` permanece reservado para não encontrado.
+- As rotas `/premium` e `/painel` apresentam a proposta de assinatura e o painel do criador.

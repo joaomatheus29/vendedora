@@ -7,13 +7,15 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { loginErrorMessage } from "./const";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home, { About, Explore, Sell } from "./pages/Home";
+import Home, { About, Dashboard, Explore, Premium, Sell } from "./pages/Home";
 
 function Router() {
   return <Switch>
     <Route path="/" component={Home} />
     <Route path="/explorar" component={Explore} />
     <Route path="/vender" component={Sell} />
+    <Route path="/premium" component={Premium} />
+    <Route path="/painel" component={Dashboard} />
     <Route path="/sobre" component={About} />
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />

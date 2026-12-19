@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"Vendora — Início"},{"path":"/explorar","title":"Explorar produtos"},{"path":"/vender","title":"Vender na Vendora"},{"path":"/sobre","title":"Sobre a Vendora"},{"path":"/404","title":"Página não encontrada"}]}
+{"routes":[{"path":"/","title":"Vendedora — Início"},{"path":"/explorar","title":"Explorar produtos"},{"path":"/vender","title":"Vender na Vendedora"},{"path":"/premium","title":"Vendedora Pro"},{"path":"/painel","title":"Painel do criador"},{"path":"/sobre","title":"Sobre a Vendedora"},{"path":"/404","title":"Página não encontrada"}]}

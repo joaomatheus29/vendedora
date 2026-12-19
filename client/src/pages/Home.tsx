@@ -2,11 +2,14 @@ import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowRight,
+  ArrowUpRight,
+  BarChart3,
   BookOpen,
   Check,
   ChevronDown,
   Clock3,
   Compass,
+  Crown,
   FileText,
   Filter,
   GraduationCap,
@@ -14,9 +17,11 @@ import {
   LayoutGrid,
   Play,
   Search,
+  ShieldCheck,
   Sparkles,
   Star,
   Users,
+  Upload,
   Video,
   WandSparkles,
 } from "lucide-react";
@@ -119,7 +124,7 @@ function Header() {
         <nav className="desktop-nav" aria-label="Navegação principal">
           <Link href="/explorar">Explorar</Link>
           <a href="#como-funciona">Como funciona</a>
-          <Link href="/vender">Para criadores</Link>
+          <Link href="/vender">Para criadores</Link><Link href="/premium" className="premium-nav">Premium</Link>
         </nav>
         <div className="header-actions"><Button variant="ghost" className="login-button">Entrar</Button><Link href="/vender"><Button className="header-cta">Quero vender <ArrowRight size={16} /></Button></Link></div>
       </div>
@@ -177,9 +182,15 @@ function Home() {
         <div className="how-cards"><div className="how-card buyer-card"><span className="number">01</span><BookOpen size={25} /><h3>Para quem aprende</h3><p>Encontre conteúdo direto ao ponto, criado por quem vive o que ensina. Compre uma vez e acesse quando quiser.</p><a href="#explorar">Encontrar algo para mim <ArrowRight size={16} /></a></div><div className="how-card creator-card"><span className="number">02</span><Users size={25} /><h3>Para quem ensina</h3><p>Transforme sua experiência em um produto digital. Publique, alcance novas pessoas e cresça com seu conhecimento.</p><Link href="/vender">Quero publicar <ArrowRight size={16} /></Link></div></div>
       </section>
 
+      <section className="premium-strip">
+        <div className="premium-strip-mark"><Crown size={22} /></div>
+        <div><span className="section-kicker">Para quem quer crescer</span><h2>Mais ferramentas.<br /><em>Mais espaço para vender.</em></h2><p>Com o Vendedora Pro, sua experiência ganha uma vitrine completa.</p></div>
+        <Link href="/premium" className="premium-strip-link">Conhecer o Pro <ArrowRight size={17} /></Link>
+      </section>
+
       <section className="creator-banner"><div><span className="section-kicker light-kicker">Seu conhecimento tem valor</span><h2>Publique o que você sabe.<br /><em>A gente ajuda a encontrar quem precisa.</em></h2></div><Link href="/vender"><Button size="lg" className="light-cta">Começar a vender <ArrowRight size={18} /></Button></Link></section>
     </main>
-    <footer className="site-footer"><div className="footer-brand"><Link href="/" className="brand"><span className="brand-mark"><Star size={14} fill="currentColor" /></span>vendedora</Link><p>Conhecimento que encontra<br />a pessoa certa.</p></div><div className="footer-links"><div><strong>Descobrir</strong><a href="#explorar">Produtos</a><a href="#como-funciona">Como funciona</a></div><div><strong>Criar</strong><Link href="/vender">Venda na Vendedora</Link><a href="#">Central de ajuda</a></div><div><strong>Vendedora</strong><Link href="/sobre">Sobre nós</Link><a href="#">Termos e privacidade</a></div></div><div className="footer-bottom"><span>© 2026 Vendedora</span><span>Produzido por João Matheus</span><span>Feito para quem faz acontecer.</span></div></footer>
+    <footer className="site-footer"><div className="footer-brand"><Link href="/" className="brand"><span className="brand-mark"><Star size={14} fill="currentColor" /></span>vendedora</Link><p>Conhecimento que encontra<br />a pessoa certa.</p></div><div className="footer-links"><div><strong>Descobrir</strong><a href="#explorar">Produtos</a><a href="#como-funciona">Como funciona</a><Link href="/premium">Plano Pro</Link></div><div><strong>Criar</strong><Link href="/vender">Venda na Vendedora</Link><a href="#">Central de ajuda</a></div><div><strong>Vendedora</strong><Link href="/sobre">Sobre nós</Link><a href="#">Termos e privacidade</a></div></div><div className="footer-bottom"><span>© 2026 Vendedora</span><span>Produzido por João Matheus</span><span>Feito para quem faz acontecer.</span></div></footer>
   </div>;
 }
 
@@ -190,6 +201,20 @@ export function Explore() {
 export function Sell() {
   const [submitted, setSubmitted] = useState(false);
   return <div className="site-shell"><Header /><main className="sell-page"><div className="sell-copy"><span className="section-kicker">Para criadores</span><h1>O que você sabe<br /><em>pode ir mais longe.</em></h1><p>Na Vendedora, você publica seu curso, aula ou material e encontra pessoas que realmente querem aprender com você.</p><div className="sell-points"><span><Check size={16} /> Publique no seu ritmo</span><span><Check size={16} /> Alcance novos alunos</span><span><Check size={16} /> Cresça com seu conhecimento</span></div></div><div className="interest-card"><span className="interest-icon"><WandSparkles size={22} /></span><h2>Seja um dos primeiros.</h2><p>Estamos abrindo a plataforma para um grupo pequeno de criadores. Deixe seu contato e conte o que você quer ensinar.</p>{submitted ? <div className="success-state"><Check size={24} /><strong>Recebemos seu interesse.</strong><span>Vamos avisar quando a primeira turma de criadores abrir.</span></div> : <form onSubmit={(event) => { event.preventDefault(); setSubmitted(true); }}><input required type="text" placeholder="Seu nome" aria-label="Seu nome" /><input required type="email" placeholder="Seu melhor e-mail" aria-label="Seu melhor e-mail" /><select defaultValue="" required aria-label="O que você quer vender"><option value="" disabled>O que você quer vender?</option><option>Curso ou minicurso</option><option>Aulas ao vivo</option><option>Ebook ou material</option><option>Templates e ferramentas</option></select><Button type="submit" className="full-button">Quero vender na Vendedora <ArrowRight size={17} /></Button><small>Sem spam. Só novidades importantes sobre o lançamento.</small></form>}</div></main></div>;
+}
+
+export function Premium() {
+  const [annual, setAnnual] = useState(false);
+  const price = annual ? "R$ 29" : "R$ 39";
+  return <div className="site-shell"><Header /><main className="premium-page">
+    <section className="premium-hero"><div><span className="premium-label"><Crown size={15} /> Vendedora Pro</span><h1>Seu conhecimento<br /><em>merece uma estrutura melhor.</em></h1><p>Menos tarefas manuais. Mais clareza para criar, vender e acompanhar o que está dando certo.</p><div className="premium-hero-actions"><Link href="/painel"><Button size="lg" className="primary-cta">Ver meu painel <ArrowRight size={18} /></Button></Link><span><ShieldCheck size={16} /> Cancele quando quiser</span></div></div><div className="premium-hero-card"><div className="plan-card-top"><span className="plan-badge">PRO</span><Crown size={22} /></div><strong>Para criadores<br />que levam a sério.</strong><div className="plan-mini-stat"><BarChart3 size={16} /><span><b>+28%</b><small>alcance médio com vitrine destacada</small></span></div></div></section>
+    <section className="pricing-section"><div className="pricing-heading"><span className="section-kicker">Escolha seu ritmo</span><h2>Comece simples.<br /><em>Cresça sem travar.</em></h2><div className="billing-toggle"><span className={!annual ? "selected" : ""}>Mensal</span><button onClick={() => setAnnual(!annual)} className={annual ? "on" : ""} aria-label="Alternar cobrança anual"><i /></button><span className={annual ? "selected" : ""}>Anual <b>-25%</b></span></div></div><div className="plans-grid"><div className="pricing-card"><span className="plan-type">Essencial</span><h3>Para começar a publicar</h3><div className="plan-price"><strong>R$ 0</strong><span>/ sempre</span></div><p>O básico para transformar uma ideia em seu primeiro produto.</p><ul><li><Check size={16} /> 1 produto publicado</li><li><Check size={16} /> Página de vendas padrão</li><li><Check size={16} /> Acesso ao catálogo</li><li><Check size={16} /> Suporte por e-mail</li></ul><Button variant="outline" className="plan-button">Plano atual</Button></div><div className="pricing-card featured-plan"><div className="popular-ribbon">Mais escolhido</div><span className="plan-type">Vendedora Pro</span><h3>Para vender com mais autonomia</h3><div className="plan-price"><strong>{price}</strong><span>/ mês</span></div><p>Tudo o que você precisa para profissionalizar sua operação.</p><ul><li><Check size={16} /> Produtos ilimitados</li><li><Check size={16} /> Página personalizada</li><li><Check size={16} /> Analytics e relatórios</li><li><Check size={16} /> Cupons e afiliados</li><li><Check size={16} /> Destaque no catálogo</li><li><Check size={16} /> Suporte prioritário</li></ul><Link href="/painel"><Button className="plan-button premium-button">Começar com o Pro <ArrowRight size={16} /></Button></Link></div></div></section>
+    <section className="premium-benefits"><span className="section-kicker">Pensado para o seu próximo nível</span><h2>Ferramentas que fazem<br /><em>o trabalho aparecer.</em></h2><div className="benefits-grid"><div><Upload size={20} /><h3>Publique sem limite</h3><p>Organize cursos, aulas e materiais em uma vitrine que é sua.</p></div><div><BarChart3 size={20} /><h3>Veja o que importa</h3><p>Entenda seus acessos, conversões e produtos favoritos.</p></div><div><Users size={20} /><h3>Crie sua comunidade</h3><p>Construa uma base de alunos e mantenha a conversa por perto.</p></div><div><ShieldCheck size={20} /><h3>Venda com confiança</h3><p>Recursos pensados para dar uma experiência melhor a quem compra.</p></div></div></section>
+  </main></div>;
+}
+
+export function Dashboard() {
+  return <div className="site-shell"><Header /><main className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">Área do criador</span><h1>Bom dia, João.</h1><p>Seu próximo produto já pode começar aqui.</p></div><span className="dashboard-plan"><Crown size={15} /> Vendedora Pro</span></div><div className="dashboard-stats"><div><span>Receita este mês</span><strong>R$ 2.840</strong><small className="positive">↑ 18,4% vs. mês passado</small></div><div><span>Alunos ativos</span><strong>318</strong><small>+42 neste mês</small></div><div><span>Visualizações</span><strong>4.921</strong><small>Conversão de 6,4%</small></div></div><div className="dashboard-grid"><section className="dashboard-panel"><div className="panel-heading"><div><span className="section-kicker">Seus produtos</span><h2>O que está no ar</h2></div><Button className="small-action"><Upload size={15} /> Novo produto</Button></div><div className="product-row"><div className="row-art coral"><Video size={20} /></div><div><strong>Conteúdo que vende</strong><span>Mini-curso · Publicado</span></div><b>R$ 1.764</b><ArrowUpRight size={17} /></div><div className="product-row"><div className="row-art blue"><FileText size={20} /></div><div><strong>Kit de propostas freelance</strong><span>Template · Publicado</span></div><b>R$ 1.076</b><ArrowUpRight size={17} /></div><Button variant="ghost" className="full-panel-link">Ver todos os produtos <ArrowRight size={15} /></Button></section><section className="dashboard-panel next-panel"><span className="next-icon"><Sparkles size={19} /></span><span className="section-kicker">Próximo passo</span><h2>Crie seu primeiro cupom</h2><p>Ofertas pontuais ajudam você a transformar interesse em decisão.</p><Button className="small-action">Criar cupom <ArrowRight size={15} /></Button><div className="progress-line"><span /></div><small>1 de 4 recursos Pro explorados</small></section></div></main></div>;
 }
 
 export function About() {
