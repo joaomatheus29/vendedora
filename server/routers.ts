@@ -1,7 +1,10 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import { createProCheckoutSession } from "./payments";
+import { getPaymentHistory, getPremiumEntitlement } from "./db";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -15,6 +18,24 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+  }),
+
+  payments: router({
+    createCheckout: protectedProcedure
+      .input(z.object({ billingInterval: z.enum(["monthly", "annual"]) }))
+      .mutation(async ({ ctx, input }) => {
+        return createProCheckoutSession(ctx.req, ctx.user, input.billingInterval);
+      }),
+    entitlement: protectedProcedure.query(async ({ ctx }) => {
+      const entitlement = await getPremiumEntitlement(ctx.user.id);
+      return entitlement ?? {
+        isActive: false,
+        status: "none",
+        planKey: null,
+        currentPeriodEnd: null,
+      };
+    }),
+    history: protectedProcedure.query(({ ctx }) => getPaymentHistory(ctx.user.id)),
   }),
 
   // TODO: add feature routers here, e.g.

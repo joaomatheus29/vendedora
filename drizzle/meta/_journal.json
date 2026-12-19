@@ -8,6 +8,20 @@
       "when": 1788785580464,
       "tag": "0000_initial_users",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1797714260998,
+      "tag": "0001_lush_ares",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797714436243,
+      "tag": "0002_lucky_forge",
+      "breakpoints": true
     }
   ]
 }

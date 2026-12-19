@@ -6,9 +6,11 @@ import {
   BarChart3,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock3,
   Compass,
+  CreditCard,
   Crown,
   FileText,
   Filter,
@@ -29,6 +31,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 type Product = {
   title: string;
@@ -129,10 +133,39 @@ function Header() {
           <a href="#como-funciona">Como funciona</a>
           <Link href="/vender">Para criadores</Link><Link href="/premium" className="premium-nav">Premium</Link>
         </nav>
-        <div className="header-actions"><Button variant="ghost" className="login-button">Entrar</Button><Link href="/vender"><Button className="header-cta">Quero vender <ArrowRight size={16} /></Button></Link></div>
+        <div className="header-actions"><Button variant="ghost" className="login-button" onClick={() => startLogin()}>Entrar</Button><Link href="/vender"><Button className="header-cta">Quero vender <ArrowRight size={16} /></Button></Link></div>
       </div>
     </header>
   );
+}
+
+function ProCheckoutButton({ interval, className = "" }: { interval: "monthly" | "annual"; className?: string }) {
+  const auth = useAuth();
+  const checkout = trpc.payments.createCheckout.useMutation();
+  const blankWindow = { current: null as Window | null };
+
+  const startCheckout = () => {
+    if (auth.loading || !auth.isAuthenticated) {
+      startLogin();
+      return;
+    }
+    blankWindow.current = window.open("about:blank", "_blank");
+    checkout.mutate({ billingInterval: interval }, {
+      onSuccess: ({ url }) => {
+        toast.success("Abrimos o checkout seguro da Stripe em uma nova aba.");
+        if (blankWindow.current) blankWindow.current.location.href = url;
+        else window.location.assign(url);
+      },
+      onError: (error) => {
+        blankWindow.current?.close();
+        toast.error(error.message || "Não foi possível iniciar o pagamento.");
+      },
+    });
+  };
+
+  return <Button className={className} onClick={startCheckout} disabled={checkout.isPending}>
+    {checkout.isPending ? "Preparando checkout..." : "Assinar Vendedora Pro"} <ArrowRight size={16} />
+  </Button>;
 }
 
 function ExploreSection() {
@@ -203,18 +236,40 @@ export function Sell() {
 export function Premium() {
   const [annual, setAnnual] = useState(false);
   const price = annual ? "R$ 29,90" : "R$ 39,90";
+  const interval = annual ? "annual" : "monthly";
   return <div className="site-shell"><Header /><main className="premium-page">
     <section className="premium-hero"><div><span className="premium-label"><Crown size={15} /> Vendedora Pro</span><h1>Seu conhecimento<br /><em>merece uma estrutura melhor.</em></h1><p>Menos tarefas manuais. Mais clareza para criar, vender e acompanhar o que está dando certo.</p><div className="premium-hero-actions"><a href="#planos" className="premium-primary-link"><Button size="lg" className="primary-cta">Conhecer os planos <ArrowRight size={18} /></Button></a><span><ShieldCheck size={16} /> Cancele quando quiser</span></div></div><div className="premium-hero-card"><div className="plan-card-top"><span className="plan-badge">PRO</span><Crown size={22} /></div><strong>Para criadores<br />que levam a sério.</strong><div className="plan-mini-stat"><BarChart3 size={16} /><span><b>+28%</b><small>alcance médio com vitrine destacada</small></span></div></div></section>
-    <section className="pricing-section" id="planos"><div className="pricing-heading"><span className="section-kicker">Escolha seu ritmo</span><h2>Comece simples.<br /><em>Cresça sem travar.</em></h2><div className="billing-toggle"><span className={!annual ? "selected" : ""}>Mensal</span><button onClick={() => setAnnual(!annual)} className={annual ? "on" : ""} aria-label="Alternar cobrança anual"><i /></button><span className={annual ? "selected" : ""}>Anual <b>-25%</b></span></div></div><div className="plans-grid"><div className="pricing-card"><span className="plan-type">Essencial</span><h3>Para começar a publicar</h3><div className="plan-price"><strong>R$ 0</strong><span>/ sempre</span></div><p>O básico para transformar uma ideia em seu primeiro produto.</p><ul><li><Check size={16} /> 1 produto publicado</li><li><Check size={16} /> Página de vendas padrão</li><li><Check size={16} /> Acesso ao catálogo</li><li><Check size={16} /> Suporte por e-mail</li></ul><Button variant="outline" className="plan-button">Plano atual</Button></div><div className="pricing-card featured-plan"><div className="popular-ribbon">Mais escolhido</div><span className="plan-type">Vendedora Pro</span><h3>Para vender com mais autonomia</h3><div className="plan-price"><strong>{price}</strong><span>/ mês</span></div><p>Tudo o que você precisa para profissionalizar sua operação.</p><ul><li><Check size={16} /> Produtos ilimitados</li><li><Check size={16} /> Página personalizada</li><li><Check size={16} /> Analytics e relatórios</li><li><Check size={16} /> Cupons e afiliados</li><li><Check size={16} /> Destaque no catálogo</li><li><Check size={16} /> Suporte prioritário</li></ul><Link href="/vender"><Button className="plan-button premium-button">Quero entrar na lista Pro <ArrowRight size={16} /></Button></Link></div></div></section>
+    <section className="pricing-section" id="planos"><div className="pricing-heading"><span className="section-kicker">Escolha seu ritmo</span><h2>Comece simples.<br /><em>Cresça sem travar.</em></h2><div className="billing-toggle"><span className={!annual ? "selected" : ""}>Mensal</span><button onClick={() => setAnnual(!annual)} className={annual ? "on" : ""} aria-label="Alternar cobrança anual"><i /></button><span className={annual ? "selected" : ""}>Anual <b>-25%</b></span></div></div><div className="plans-grid"><div className="pricing-card"><span className="plan-type">Essencial</span><h3>Para começar a publicar</h3><div className="plan-price"><strong>R$ 0</strong><span>/ sempre</span></div><p>O básico para transformar uma ideia em seu primeiro produto.</p><ul><li><Check size={16} /> 1 produto publicado</li><li><Check size={16} /> Página de vendas padrão</li><li><Check size={16} /> Acesso ao catálogo</li><li><Check size={16} /> Suporte por e-mail</li></ul><Button variant="outline" className="plan-button">Plano atual</Button></div><div className="pricing-card featured-plan"><div className="popular-ribbon">Mais escolhido</div><span className="plan-type">Vendedora Pro</span><h3>Para vender com mais autonomia</h3><div className="plan-price"><strong>{price}</strong><span>{annual ? "/ mês, cobrado anualmente" : "/ mês"}</span></div><p>Tudo o que você precisa para profissionalizar sua operação.</p><ul><li><Check size={16} /> Produtos ilimitados</li><li><Check size={16} /> Página personalizada</li><li><Check size={16} /> Analytics e relatórios</li><li><Check size={16} /> Cupons e afiliados</li><li><Check size={16} /> Destaque no catálogo</li><li><Check size={16} /> Suporte prioritário</li></ul><ProCheckoutButton interval={interval} className="plan-button premium-button" /></div></div></section>
     <section className="premium-benefits"><span className="section-kicker">Pensado para o seu próximo nível</span><h2>Ferramentas que fazem<br /><em>o trabalho aparecer.</em></h2><div className="benefits-grid"><div><Upload size={20} /><h3>Publique sem limite</h3><p>Organize cursos, aulas e materiais em uma vitrine que é sua.</p></div><div><BarChart3 size={20} /><h3>Veja o que importa</h3><p>Entenda seus acessos, conversões e produtos favoritos.</p></div><div><Users size={20} /><h3>Crie sua comunidade</h3><p>Construa uma base de alunos e mantenha a conversa por perto.</p></div><div><ShieldCheck size={20} /><h3>Venda com confiança</h3><p>Recursos pensados para dar uma experiência melhor a quem compra.</p></div></div></section>
   </main></div>;
 }
 
 export function Dashboard() {
   const auth = useAuth();
-  if (auth.loading) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><LockKeyhole size={24} /></div><span className="section-kicker">Verificando acesso</span><h1>Preparando seu painel.</h1><p>Um instante enquanto confirmamos sua sessão.</p></div></main></div>;
+  const entitlement = trpc.payments.entitlement.useQuery(undefined, { enabled: auth.isAuthenticated });
+  if (auth.loading) return <AccessState title="Preparando seu painel." copy="Um instante enquanto confirmamos sua sessão." />;
   if (!auth.isAuthenticated) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><LockKeyhole size={24} /></div><span className="section-kicker">Área protegida</span><h1>Seu painel fica aqui.</h1><p>Entre na sua conta para acessar métricas, produtos e recursos exclusivos do Vendedora Pro.</p><div className="access-actions"><Button className="primary-cta" onClick={() => startLogin()}>Entrar na Vendedora <ArrowRight size={17} /></Button><Link href="/premium" className="text-link">Conhecer o Premium <ArrowRight size={16} /></Link></div></div></main></div>;
-  return <div className="site-shell"><Header /><main className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">Área do criador</span><h1>Bom dia, João.</h1><p>Seu próximo produto já pode começar aqui.</p></div><span className="dashboard-plan"><Crown size={15} /> Vendedora Pro</span></div><div className="dashboard-stats"><div><span>Receita este mês</span><strong>R$ 2.840</strong><small className="positive">↑ 18,4% vs. mês passado</small></div><div><span>Alunos ativos</span><strong>318</strong><small>+42 neste mês</small></div><div><span>Visualizações</span><strong>4.921</strong><small>Conversão de 6,4%</small></div></div><div className="dashboard-grid"><section className="dashboard-panel"><div className="panel-heading"><div><span className="section-kicker">Seus produtos</span><h2>O que está no ar</h2></div><Button className="small-action"><Upload size={15} /> Novo produto</Button></div><div className="product-row"><div className="row-art coral"><Video size={20} /></div><div><strong>Conteúdo que vende</strong><span>Mini-curso · Publicado</span></div><b>R$ 1.764</b><ArrowUpRight size={17} /></div><div className="product-row"><div className="row-art blue"><FileText size={20} /></div><div><strong>Kit de propostas freelance</strong><span>Template · Publicado</span></div><b>R$ 1.076</b><ArrowUpRight size={17} /></div><Button variant="ghost" className="full-panel-link">Ver todos os produtos <ArrowRight size={15} /></Button></section><section className="dashboard-panel next-panel"><span className="next-icon"><Sparkles size={19} /></span><span className="section-kicker">Próximo passo</span><h2>Crie seu primeiro cupom</h2><p>Ofertas pontuais ajudam você a transformar interesse em decisão.</p><Button className="small-action">Criar cupom <ArrowRight size={15} /></Button><div className="progress-line"><span /></div><small>1 de 4 recursos Pro explorados</small></section></div></main></div>;
+  if (entitlement.isLoading) return <AccessState title="Confirmando seu plano." copy="Estamos verificando o entitlement salvo da sua assinatura." />;
+  if (!entitlement.data?.isActive) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><Crown size={24} /></div><span className="section-kicker">Vendedora Pro</span><h1>Ative seu painel de criador.</h1><p>O painel é liberado depois que a Stripe confirma sua assinatura. Você pode voltar para o checkout a qualquer momento.</p><div className="access-actions"><ProCheckoutButton interval="monthly" className="primary-cta" /><Link href="/pagamentos" className="text-link">Ver histórico <ArrowRight size={16} /></Link></div></div></main></div>;
+  return <div className="site-shell"><Header /><main className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">Área do criador</span><h1>Bom dia, {auth.user?.name?.split(" ")[0] || "criador"}.</h1><p>Seu próximo produto já pode começar aqui.</p></div><span className="dashboard-plan"><Crown size={15} /> Vendedora Pro</span></div><div className="dashboard-stats"><div><span>Receita este mês</span><strong>R$ 2.840</strong><small className="positive">↑ 18,4% vs. mês passado</small></div><div><span>Alunos ativos</span><strong>318</strong><small>+42 neste mês</small></div><div><span>Visualizações</span><strong>4.921</strong><small>Conversão de 6,4%</small></div></div><div className="dashboard-grid"><section className="dashboard-panel"><div className="panel-heading"><div><span className="section-kicker">Seus produtos</span><h2>O que está no ar</h2></div><Button className="small-action"><Upload size={15} /> Novo produto</Button></div><div className="product-row"><div className="row-art coral"><Video size={20} /></div><div><strong>Conteúdo que vende</strong><span>Mini-curso · Publicado</span></div><b>R$ 1.764</b><ArrowUpRight size={17} /></div><div className="product-row"><div className="row-art blue"><FileText size={20} /></div><div><strong>Kit de propostas freelance</strong><span>Template · Publicado</span></div><b>R$ 1.076</b><ArrowUpRight size={17} /></div><Link href="/pagamentos" className="full-panel-link">Ver histórico de pagamentos <ArrowRight size={15} /></Link></section><section className="dashboard-panel next-panel"><span className="next-icon"><Sparkles size={19} /></span><span className="section-kicker">Próximo passo</span><h2>Crie seu primeiro cupom</h2><p>Ofertas pontuais ajudam você a transformar interesse em decisão.</p><Button className="small-action">Criar cupom <ArrowRight size={15} /></Button><div className="progress-line"><span /></div><small>1 de 4 recursos Pro explorados</small></section></div></main></div>;
+}
+
+function AccessState({ title, copy }: { title: string; copy: string }) {
+  return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><LockKeyhole size={24} /></div><span className="section-kicker">Verificando acesso</span><h1>{title}</h1><p>{copy}</p></div></main></div>;
+}
+
+function paymentLabel(status: string) {
+  if (status === "paid" || status === "succeeded") return "Confirmado";
+  if (status === "failed") return "Falhou";
+  return "Em processamento";
+}
+
+export function Payments() {
+  const auth = useAuth();
+  const history = trpc.payments.history.useQuery(undefined, { enabled: auth.isAuthenticated });
+  if (auth.loading) return <AccessState title="Abrindo seus pagamentos." copy="Um instante enquanto confirmamos sua sessão." />;
+  if (!auth.isAuthenticated) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><CreditCard size={24} /></div><span className="section-kicker">Histórico protegido</span><h1>Entre para ver suas cobranças.</h1><p>O histórico de pagamentos fica associado à sua conta Vendedora.</p><div className="access-actions"><Button className="primary-cta" onClick={() => startLogin()}>Entrar na Vendedora <ArrowRight size={17} /></Button><Link href="/premium" className="text-link">Conhecer o Pro <ArrowRight size={16} /></Link></div></div></main></div>;
+  return <div className="site-shell"><Header /><main className="payments-page"><div className="payments-heading"><div><span className="section-kicker">Conta Vendedora</span><h1>Histórico de pagamentos.</h1><p>Veja o status das assinaturas e cobranças da Vendedora Pro.</p></div><Link href="/painel" className="text-link">Voltar ao painel <ArrowRight size={16} /></Link></div><section className="payments-card"><div className="payments-card-heading"><div><CreditCard size={19} /><h2>Suas cobranças</h2></div><span>Até 25 registros</span></div>{history.isLoading ? <div className="payments-empty">Carregando seu histórico...</div> : history.data?.length ? <div className="payment-list">{history.data.map((payment) => <div className="payment-item" key={payment.stripeCheckoutSessionId}><div className="payment-item-icon"><CheckCircle2 size={18} /></div><div className="payment-item-main"><strong>{payment.itemName}</strong><span>{new Date(payment.createdAt).toLocaleDateString("pt-BR")} · {payment.currency.toUpperCase()}</span></div><div className="payment-item-amount"><strong>{(payment.amount / 100).toLocaleString("pt-BR", { style: "currency", currency: payment.currency.toUpperCase() })}</strong><span className={`payment-status ${payment.status}`}>{paymentLabel(payment.status)}</span></div></div>)}</div> : <div className="payments-empty"><CreditCard size={25} /><strong>Nenhum pagamento encontrado.</strong><span>Quando você iniciar uma assinatura, a confirmação aparecerá aqui.</span><Link href="/premium" className="text-link">Conhecer a Vendedora Pro <ArrowRight size={16} /></Link></div>}</section></main></div>;
 }
 
 export function About() {

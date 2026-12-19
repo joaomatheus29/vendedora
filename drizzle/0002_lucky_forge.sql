@@ -1,0 +1,1 @@
+ALTER TABLE `stripe_customers` DROP INDEX `stripe_customers_userId_unique`;

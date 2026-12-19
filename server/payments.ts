@@ -1,0 +1,304 @@
+import crypto from "node:crypto";
+import type { Request, Response } from "express";
+import type { AuthenticatedUser } from "./_core/sdk";
+import {
+  getStripeCustomerByStripeId,
+  hasProcessedStripeEvent,
+  markStripeEventProcessed,
+  getPremiumEntitlement,
+  updatePaymentStatusByIntent,
+  upsertPayment,
+  upsertPremiumEntitlement,
+  upsertStripeCustomer,
+  upsertSubscription,
+} from "./db";
+import { getProPlan, type ProBillingInterval } from "./products";
+
+type StripeObject = Record<string, any>;
+type StripeEvent = {
+  id: string;
+  type: string;
+  data: { object: StripeObject };
+};
+
+const STRIPE_API_URL = "https://api.stripe.com/v1";
+const SIGNATURE_TOLERANCE_SECONDS = 300;
+
+function getStripeSecretKey() {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("Stripe não está configurado neste ambiente");
+  return key;
+}
+
+function getWebhookSecret() {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) throw new Error("Webhook Stripe não está configurado neste ambiente");
+  return secret;
+}
+
+function getString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function getUserId(metadata: unknown): number | undefined {
+  const raw = metadata && typeof metadata === "object"
+    ? (metadata as Record<string, unknown>).user_id
+    : undefined;
+  const userId = Number(raw);
+  return Number.isSafeInteger(userId) && userId > 0 ? userId : undefined;
+}
+
+function getPlanKey(metadata: unknown, object?: StripeObject): ProBillingInterval {
+  const raw = metadata && typeof metadata === "object"
+    ? (metadata as Record<string, unknown>).plan_key
+    : undefined;
+  if (raw === "vendora_pro_annual" || raw === "vendora_pro_monthly") return raw.slice("vendora_pro_".length) as ProBillingInterval;
+  const interval = object?.items?.data?.[0]?.price?.recurring?.interval;
+  return interval === "year" ? "annual" : "monthly";
+}
+
+function asDateFromUnix(value: unknown): Date | null {
+  const timestamp = Number(value);
+  return Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000) : null;
+}
+
+function constantTimeHexEqual(left: string, right: string) {
+  const leftBuffer = Buffer.from(left, "utf8");
+  const rightBuffer = Buffer.from(right, "utf8");
+  return leftBuffer.length === rightBuffer.length && crypto.timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+export function verifyStripeSignature(rawBody: Buffer, signature: string, secret: string, now = Math.floor(Date.now() / 1000)) {
+  const parts = signature.split(",");
+  const timestampPart = parts.find((part) => part.startsWith("t="));
+  const signatures = parts.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3));
+  const timestamp = Number(timestampPart?.slice(2));
+  if (!Number.isFinite(timestamp) || signatures.length === 0) return false;
+  if (Math.abs(now - timestamp) > SIGNATURE_TOLERANCE_SECONDS) return false;
+
+  const signedPayload = `${timestamp}.${rawBody.toString("utf8")}`;
+  const expected = crypto.createHmac("sha256", secret).update(signedPayload).digest("hex");
+  return signatures.some((candidate) => constantTimeHexEqual(candidate, expected));
+}
+
+function browserOrigin(req: Request) {
+  const origin = getString(req.headers.origin);
+  if (origin) return origin.replace(/\/$/, "");
+
+  const referer = getString(req.headers.referer);
+  if (referer) {
+    try {
+      return new URL(referer).origin;
+    } catch {
+      // Fall through to the forwarded request origin.
+    }
+  }
+
+  const forwardedProto = getString(req.headers["x-forwarded-proto"])?.split(",")[0]?.trim() || "https";
+  const forwardedHost = getString(req.headers["x-forwarded-host"])?.split(",")[0]?.trim();
+  const host = forwardedHost || getString(req.headers.host);
+  if (!host) throw new Error("Não foi possível determinar a origem do checkout");
+  return `${forwardedProto}://${host}`;
+}
+
+async function stripePost(path: string, form: URLSearchParams) {
+  const response = await fetch(`${STRIPE_API_URL}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getStripeSecretKey()}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: form.toString(),
+  });
+  const payload = await response.json() as StripeObject;
+  if (!response.ok) {
+    const message = getString(payload?.error?.message) || "Stripe recusou a criação do checkout";
+    throw new Error(message);
+  }
+  return payload;
+}
+
+export async function createProCheckoutSession(req: Request, user: AuthenticatedUser, interval: ProBillingInterval) {
+  if (!user.email) throw new Error("Sua conta precisa ter um e-mail para iniciar a assinatura");
+  const existingEntitlement = await getPremiumEntitlement(user.id);
+  if (existingEntitlement?.isActive) throw new Error("Sua conta já possui uma assinatura Vendedora Pro ativa");
+  const plan = getProPlan(interval);
+  const origin = browserOrigin(req);
+  const form = new URLSearchParams();
+  const add = (key: string, value: string | number | boolean) => form.set(key, String(value));
+
+  add("mode", "subscription");
+  add("success_url", `${origin}/pagamento?status=return&session_id={CHECKOUT_SESSION_ID}`);
+  add("cancel_url", `${origin}/pagamento?status=cancelled`);
+  add("customer_email", user.email);
+  add("client_reference_id", String(user.id));
+  add("allow_promotion_codes", true);
+  add("metadata[user_id]", String(user.id));
+  add("metadata[customer_email]", user.email);
+  add("metadata[customer_name]", user.name || "");
+  add("metadata[plan_key]", plan.key);
+  add("subscription_data[metadata][user_id]", String(user.id));
+  add("subscription_data[metadata][customer_email]", user.email);
+  add("subscription_data[metadata][customer_name]", user.name || "");
+  add("subscription_data[metadata][plan_key]", plan.key);
+  add("line_items[0][price_data][currency]", plan.currency);
+  add("line_items[0][price_data][unit_amount]", plan.amount);
+  add("line_items[0][price_data][recurring][interval]", plan.interval);
+  add("line_items[0][price_data][product_data][name]", "Vendedora Pro");
+  add("line_items[0][price_data][product_data][description]", "Recursos avançados para vender cursos, aulas e produtos digitais");
+  add("line_items[0][quantity]", 1);
+
+  const session = await stripePost("/checkout/sessions", form);
+  const url = getString(session.url);
+  if (!url) throw new Error("Stripe não retornou uma URL de checkout");
+  return { id: getString(session.id) || null, url, plan: plan.key };
+}
+
+async function handleCheckoutCompleted(session: StripeObject) {
+  const userId = getUserId(session.metadata) || Number(session.client_reference_id);
+  if (!Number.isSafeInteger(userId) || userId <= 0) return;
+
+  const customerId = getString(session.customer);
+  const subscriptionId = getString(session.subscription);
+  const paymentIntentId = getString(session.payment_intent);
+  const status = session.payment_status === "paid" ? "paid" : "pending";
+  const paidAt = status === "paid" ? new Date() : null;
+  const planKey = getPlanKey(session.metadata);
+
+  if (customerId) {
+    await upsertStripeCustomer({
+      userId,
+      stripeCustomerId: customerId,
+      email: getString(session.customer_details?.email) || getString(session.metadata?.customer_email) || null,
+    });
+  }
+
+  await upsertPayment({
+    userId,
+    stripeCheckoutSessionId: getString(session.id) || "unknown-session",
+    stripePaymentIntentId: paymentIntentId,
+    stripeSubscriptionId: subscriptionId,
+    amount: Number(session.amount_total) || 0,
+    currency: getString(session.currency) || "brl",
+    status,
+    itemName: "Vendedora Pro",
+    paidAt,
+  });
+
+  if (subscriptionId) {
+    await upsertSubscription({
+      userId,
+      stripeCustomerId: customerId,
+      stripeSubscriptionId: subscriptionId,
+      planKey: `vendora_pro_${planKey}`,
+      status: status === "paid" ? "active" : "incomplete",
+    });
+    await upsertPremiumEntitlement({
+      userId,
+      planKey: `vendora_pro_${planKey}`,
+      status: status === "paid" ? "active" : "pending",
+      isActive: status === "paid",
+      stripeSubscriptionId: subscriptionId,
+    });
+  }
+}
+
+async function handleSubscriptionEvent(subscription: StripeObject) {
+  const customerId = getString(subscription.customer);
+  const linkedCustomer = customerId ? await getStripeCustomerByStripeId(customerId) : undefined;
+  const userId = getUserId(subscription.metadata) || linkedCustomer?.userId;
+  const subscriptionId = getString(subscription.id);
+  if (!userId || !subscriptionId) return;
+
+  const planKey = getPlanKey(subscription.metadata, subscription);
+  const status = getString(subscription.status) || "unknown";
+  const isActive = status === "active" || status === "trialing";
+  const isDeleted = status === "canceled" || status === "incomplete_expired";
+  const effectiveActive = !isDeleted && isActive;
+  const currentPeriodEnd = asDateFromUnix(subscription.current_period_end);
+  const priceId = getString(subscription.items?.data?.[0]?.price?.id);
+
+  if (customerId) {
+    await upsertStripeCustomer({ userId, stripeCustomerId: customerId });
+  }
+  await upsertSubscription({
+    userId,
+    stripeCustomerId: customerId,
+    stripeSubscriptionId: subscriptionId,
+    stripePriceId: priceId,
+    planKey: `vendora_pro_${planKey}`,
+    status,
+    currentPeriodEnd,
+    cancelAtPeriodEnd: subscription.cancel_at_period_end === true,
+  });
+  await upsertPremiumEntitlement({
+    userId,
+    planKey: `vendora_pro_${planKey}`,
+    status,
+    isActive: effectiveActive,
+    stripeSubscriptionId: subscriptionId,
+    currentPeriodEnd,
+  });
+}
+
+async function handlePaymentIntentEvent(paymentIntent: StripeObject, status: string) {
+  const paymentIntentId = getString(paymentIntent.id);
+  if (!paymentIntentId) return;
+  await updatePaymentStatusByIntent(paymentIntentId, status, status === "succeeded" ? new Date() : null);
+}
+
+export async function processStripeEvent(event: StripeEvent) {
+  switch (event.type) {
+    case "checkout.session.completed":
+      await handleCheckoutCompleted(event.data.object);
+      return;
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      await handleSubscriptionEvent(event.data.object);
+      return;
+    case "payment_intent.succeeded":
+      await handlePaymentIntentEvent(event.data.object, "succeeded");
+      return;
+    case "payment_intent.payment_failed":
+      await handlePaymentIntentEvent(event.data.object, "failed");
+      return;
+    default:
+      return;
+  }
+}
+
+export async function stripeWebhookHandler(req: Request, res: Response) {
+  const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || "", "utf8");
+  const signature = getString(req.headers["stripe-signature"]);
+  if (!signature || !verifyStripeSignature(rawBody, signature, getWebhookSecret())) {
+    res.status(400).json({ error: "Assinatura Stripe inválida" });
+    return;
+  }
+
+  let event: StripeEvent;
+  try {
+    event = JSON.parse(rawBody.toString("utf8")) as StripeEvent;
+  } catch {
+    res.status(400).json({ error: "Payload Stripe inválido" });
+    return;
+  }
+
+  if (!event.id || !event.type || !event.data?.object) {
+    res.status(400).json({ error: "Evento Stripe incompleto" });
+    return;
+  }
+
+  try {
+    if (await hasProcessedStripeEvent(event.id)) {
+      res.json({ received: true, duplicate: true });
+      return;
+    }
+    await processStripeEvent(event);
+    await markStripeEventProcessed(event.id, event.type);
+    res.json({ received: true });
+  } catch (error) {
+    console.error("[Stripe] Falha ao processar webhook", error);
+    res.status(500).json({ error: "Falha temporária ao processar evento Stripe" });
+  }
+}

@@ -1,7 +1,15 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
-import { InsertUser, users } from "../drizzle/schema";
+import {
+  InsertUser,
+  payments,
+  premiumEntitlements,
+  processedStripeEvents,
+  stripeCustomers,
+  subscriptions,
+  users,
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 // The managed database closes a connection after about 340 seconds without
@@ -212,4 +220,184 @@ export async function updateUserTeamRole(
   return { updated: getAffectedRows(result) === 1 };
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function getPremiumEntitlement(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db
+    .select()
+    .from(premiumEntitlements)
+    .where(eq(premiumEntitlements.userId, userId))
+    .limit(1);
+  return result[0];
+}
+
+export async function getPaymentHistory(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(payments)
+    .where(eq(payments.userId, userId))
+    .orderBy(desc(payments.createdAt))
+    .limit(25);
+}
+
+export async function getStripeCustomerByStripeId(stripeCustomerId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db
+    .select()
+    .from(stripeCustomers)
+    .where(eq(stripeCustomers.stripeCustomerId, stripeCustomerId))
+    .limit(1);
+  return result[0];
+}
+
+export async function upsertStripeCustomer(input: {
+  userId: number;
+  stripeCustomerId: string;
+  email?: string | null;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(stripeCustomers).values({
+    userId: input.userId,
+    stripeCustomerId: input.stripeCustomerId,
+    email: input.email ?? null,
+  }).onDuplicateKeyUpdate({
+    set: {
+      userId: input.userId,
+      stripeCustomerId: input.stripeCustomerId,
+      email: input.email ?? null,
+    },
+  });
+}
+
+export async function upsertSubscription(input: {
+  userId: number;
+  stripeCustomerId?: string | null;
+  stripeSubscriptionId: string;
+  stripePriceId?: string | null;
+  planKey: string;
+  status: string;
+  currentPeriodEnd?: Date | null;
+  cancelAtPeriodEnd?: boolean;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(subscriptions).values({
+    userId: input.userId,
+    stripeCustomerId: input.stripeCustomerId ?? null,
+    stripeSubscriptionId: input.stripeSubscriptionId,
+    stripePriceId: input.stripePriceId ?? null,
+    planKey: input.planKey,
+    status: input.status,
+    currentPeriodEnd: input.currentPeriodEnd ?? null,
+    cancelAtPeriodEnd: input.cancelAtPeriodEnd ?? false,
+  }).onDuplicateKeyUpdate({
+    set: {
+      userId: input.userId,
+      stripeCustomerId: input.stripeCustomerId ?? null,
+      stripePriceId: input.stripePriceId ?? null,
+      planKey: input.planKey,
+      status: input.status,
+      currentPeriodEnd: input.currentPeriodEnd ?? null,
+      cancelAtPeriodEnd: input.cancelAtPeriodEnd ?? false,
+    },
+  });
+}
+
+export async function upsertPremiumEntitlement(input: {
+  userId: number;
+  planKey: string;
+  status: string;
+  isActive: boolean;
+  stripeSubscriptionId?: string | null;
+  currentPeriodEnd?: Date | null;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(premiumEntitlements).values({
+    userId: input.userId,
+    planKey: input.planKey,
+    status: input.status,
+    isActive: input.isActive,
+    stripeSubscriptionId: input.stripeSubscriptionId ?? null,
+    currentPeriodEnd: input.currentPeriodEnd ?? null,
+  }).onDuplicateKeyUpdate({
+    set: {
+      planKey: input.planKey,
+      status: input.status,
+      isActive: input.isActive,
+      stripeSubscriptionId: input.stripeSubscriptionId ?? null,
+      currentPeriodEnd: input.currentPeriodEnd ?? null,
+    },
+  });
+}
+
+export async function upsertPayment(input: {
+  userId: number;
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId?: string | null;
+  stripeSubscriptionId?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  itemName?: string;
+  paidAt?: Date | null;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(payments).values({
+    userId: input.userId,
+    stripeCheckoutSessionId: input.stripeCheckoutSessionId,
+    stripePaymentIntentId: input.stripePaymentIntentId ?? null,
+    stripeSubscriptionId: input.stripeSubscriptionId ?? null,
+    amount: input.amount,
+    currency: input.currency,
+    status: input.status,
+    itemName: input.itemName ?? "Vendedora Pro",
+    paidAt: input.paidAt ?? null,
+  }).onDuplicateKeyUpdate({
+    set: {
+      stripePaymentIntentId: input.stripePaymentIntentId ?? null,
+      stripeSubscriptionId: input.stripeSubscriptionId ?? null,
+      amount: input.amount,
+      currency: input.currency,
+      status: input.status,
+      itemName: input.itemName ?? "Vendedora Pro",
+      paidAt: input.paidAt ?? null,
+    },
+  });
+}
+
+export async function updatePaymentStatusByIntent(
+  stripePaymentIntentId: string,
+  status: string,
+  paidAt?: Date | null,
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(payments).set({
+    status,
+    paidAt: paidAt ?? null,
+  }).where(eq(payments.stripePaymentIntentId, stripePaymentIntentId));
+}
+
+export async function hasProcessedStripeEvent(eventId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const result = await db
+    .select({ eventId: processedStripeEvents.eventId })
+    .from(processedStripeEvents)
+    .where(eq(processedStripeEvents.eventId, eventId))
+    .limit(1);
+  return result.length > 0;
+}
+
+export async function markStripeEventProcessed(eventId: string, eventType: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(processedStripeEvents).values({ eventId, eventType })
+    .onDuplicateKeyUpdate({ set: { processedAt: new Date() } });
+}

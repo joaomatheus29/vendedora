@@ -9,9 +9,11 @@ Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primei
 - Frontend: React + TypeScript + Wouter + Tailwind CSS.
 - Backend preparado: Express + tRPC.
 - Persistência preparada: MySQL via Drizzle.
-- Estado do MVP: dados de demonstração no frontend para permitir validação visual sem alterar a base compartilhada.
-- Rotas: `/`, `/explorar`, `/vender`, `/sobre` e fallback `/404`.
-- Próxima fase: tabelas de sellers, products, orders, payouts e reviews; autenticação; upload privado; checkout e split de pagamento.
+- Estado do catálogo: dados de demonstração no frontend; billing e entitlement usam a base gerenciada para preservar o estado real da conta.
+- Rotas: `/`, `/explorar`, `/vender`, `/premium`, `/painel`, `/pagamentos`, `/pagamento`, `/sobre` e fallback `/404`.
+- Pagamentos: Checkout Stripe é criado no servidor com `customer_email`, `client_reference_id` e metadados de usuário/plano. O webhook `/api/stripe/webhook` recebe corpo bruto, valida assinatura e processa eventos de forma idempotente.
+- Persistência de billing: `stripe_customers`, `subscriptions`, `premium_entitlements`, `payments` e `processed_stripe_events`; nunca armazena dados de cartão ou payload bruto.
+- Próxima fase: sellers, products, orders, payouts e reviews; upload privado e split de pagamento.
 
 ## Direções avaliadas
 
