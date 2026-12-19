@@ -296,11 +296,13 @@ export async function upsertMarketplaceOrder(input: {
   }).onDuplicateKeyUpdate({
     set: {
       stripePaymentIntentId: input.stripePaymentIntentId ?? null,
-      paymentMethod: input.paymentMethod,
       status: input.status,
       amount: input.amount,
       currency: input.currency,
       paidAt: input.paidAt ?? null,
+      ...(input.paymentMethod === "pix" || input.paymentMethod === "card"
+        ? { paymentMethod: input.paymentMethod }
+        : {}),
     },
   });
 }

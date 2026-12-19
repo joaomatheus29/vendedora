@@ -88,9 +88,9 @@ describe("marketplace checkout sandbox", () => {
     await processStripeEvent({
       id: "evt_payment_succeeded",
       type: "payment_intent.succeeded",
-      data: { object: { id: "pi_test_product" } },
+      data: { object: { id: "pi_test_product", payment_method_types: ["pix"] } },
     });
-    expect(updateMarketplaceOrderStatusByIntent).toHaveBeenCalledWith("pi_test_product", "paid", expect.any(Date));
+    expect(updateMarketplaceOrderStatusByIntent).toHaveBeenCalledWith("pi_test_product", "paid", expect.any(Date), "pix");
   });
 
   test("propaga falha do PaymentIntent ao pedido sem liberar pagamento", async () => {
