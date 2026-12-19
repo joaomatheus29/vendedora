@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import {
   InsertUser,
+  creatorLeads,
   payments,
   premiumEntitlements,
   processedStripeEvents,
@@ -240,6 +241,21 @@ export async function getPaymentHistory(userId: number) {
     .where(eq(payments.userId, userId))
     .orderBy(desc(payments.createdAt))
     .limit(25);
+}
+
+export async function createCreatorLead(input: {
+  name: string;
+  email: string;
+  category: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(creatorLeads).values({
+    name: input.name,
+    email: input.email,
+    category: input.category,
+    status: "new",
+  });
 }
 
 export async function getStripeCustomerByStripeId(stripeCustomerId: string) {

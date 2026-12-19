@@ -2,18 +2,20 @@
 
 ## Produto
 
-Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primeira entrega é um MVP de descoberta e aquisição: apresenta a proposta, explora categorias, mostra ofertas de exemplo e capta interesse de compradores e vendedores. Pagamento dividido, hospedagem segura de arquivos e repasses entram após a validação da demanda.
+Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primeira entrega é um MVP de descoberta e aquisição: apresenta a proposta, explora categorias, mostra ofertas de exemplo, abre detalhes transparentes e capta interesse de compradores e vendedores. O catálogo deixa claro que os produtos, preços, métricas e estatísticas atuais são demonstrações. Pagamento dividido, hospedagem segura de arquivos e repasses entram após a validação da demanda.
 
 ## Estrutura técnica
 
 - Frontend: React + TypeScript + Wouter + Tailwind CSS.
 - Backend preparado: Express + tRPC.
-- Persistência preparada: MySQL via Drizzle.
-- Estado do catálogo: dados de demonstração no frontend; billing e entitlement usam a base gerenciada para preservar o estado real da conta.
-- Rotas: `/`, `/explorar`, `/vender`, `/premium`, `/painel`, `/pagamentos`, `/pagamento`, `/sobre` e fallback `/404`.
+- Persistência: MySQL via Drizzle.
+- Estado do catálogo: catálogo centralizado no frontend com slugs estáveis para a experiência demonstrativa; billing, entitlement e leads usam a base gerenciada.
+- Favoritos: estado local por produto em `localStorage`, sem alegar persistência entre contas.
+- Rotas: `/`, `/explorar`, `/produto/:slug`, `/vender`, `/premium`, `/painel`, `/pagamentos`, `/pagamento`, `/sobre`, `/termos`, `/privacidade`, `/reembolso`, `/ajuda` e fallback `/404`.
 - Pagamentos: Checkout Stripe é criado no servidor com `customer_email`, `client_reference_id` e metadados de usuário/plano. O webhook `/api/stripe/webhook` recebe corpo bruto, valida assinatura e processa eventos de forma idempotente.
 - Persistência de billing: `stripe_customers`, `subscriptions`, `premium_entitlements`, `payments` e `processed_stripe_events`; nunca armazena dados de cartão ou payload bruto.
-- Próxima fase: sellers, products, orders, payouts e reviews; upload privado e split de pagamento.
+- Persistência de aquisição: `creator_leads` guarda nome, e-mail, categoria, status e timestamps; a mutation pública normaliza dados, aplica honeypot e limite simples por origem.
+- Próxima fase: sellers, products reais, orders/purchases, payouts e reviews; upload privado e split de pagamento.
 
 ## Direções avaliadas
 
@@ -33,7 +35,7 @@ Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primei
 
 **Elementos de assinatura:** selo coral com estrela, linhas finas de catálogo e cartões com pequenos marcadores de formato.
 
-**Interação:** filtros e botões respondem com feedback imediato; os CTAs levam a caminhos claros para explorar ou vender.
+**Interação:** filtros, favoritos e botões respondem com feedback imediato; os CTAs levam a caminhos claros para explorar, vender ou entender o estado real da plataforma.
 
 **Animação:** entradas suaves de 200–350ms, hover com deslocamento mínimo e mudança de sombra; sem movimento contínuo que distraia da oferta.
 

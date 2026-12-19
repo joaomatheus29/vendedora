@@ -41,3 +41,7 @@
 .payments-empty .text-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--coral); font-weight: 800; text-decoration: none; }
 .payment-return-page .access-lock { font-size: 28px; font-weight: 800; }
 @media (max-width: 600px) { .payments-page { padding: 55px 20px 80px; }.payments-heading { align-items: flex-start; flex-direction: column; }.payments-heading h1 { font-size: 35px; }.payments-card { padding: 20px; }.payment-item { grid-template-columns: 34px 1fr; }.payment-item-amount { grid-column: 2; align-items: flex-start; flex-direction: row; align-items: baseline; gap: 8px; }.payment-item-icon { width: 32px; height: 32px; } }
+
+
+.annual-total { min-height: 0 !important; margin-top: 10px !important; color: var(--ink) !important; font-size: 11px !important; font-weight: 800; }
+@media (max-width: 600px) { .annual-total { margin-top: 8px !important; } }

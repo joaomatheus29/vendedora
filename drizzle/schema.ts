@@ -1,4 +1,4 @@
-import { boolean, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { boolean, index, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -76,3 +76,18 @@ export const processedStripeEvents = mysqlTable("processed_stripe_events", {
   eventType: varchar("eventType", { length: 128 }).notNull(),
   processedAt: timestamp("processedAt").defaultNow().notNull(),
 });
+
+export const creatorLeads = mysqlTable("creator_leads", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 160 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  category: varchar("category", { length: 120 }).notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("new"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  emailIdx: index("creator_leads_email_idx").on(table.email),
+}));
+
+export type CreatorLead = typeof creatorLeads.$inferSelect;
+export type InsertCreatorLead = typeof creatorLeads.$inferInsert;

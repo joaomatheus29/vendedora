@@ -4,7 +4,17 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { createProCheckoutSession } from "./payments";
-import { getPaymentHistory, getPremiumEntitlement } from "./db";
+import { createCreatorLead, getPaymentHistory, getPremiumEntitlement } from "./db";
+
+const leadAttempts = new Map<string, { count: number; resetAt: number }>();
+const LEAD_WINDOW_MS = 15 * 60 * 1000;
+const LEAD_LIMIT = 5;
+
+function clientKey(req: { headers: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string } }) {
+  const forwarded = req.headers["x-forwarded-for"];
+  const forwardedValue = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  return (forwardedValue?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown").slice(0, 120);
+}
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -36,6 +46,39 @@ export const appRouter = router({
       };
     }),
     history: protectedProcedure.query(({ ctx }) => getPaymentHistory(ctx.user.id)),
+  }),
+
+  creatorLeads: router({
+    create: publicProcedure
+      .input(z.object({
+        name: z.string().trim().min(2).max(160),
+        email: z.string().trim().toLowerCase().email().max(320),
+        category: z.string().trim().min(2).max(120),
+        website: z.string().max(120).optional().default(""),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const now = Date.now();
+        const key = clientKey(ctx.req);
+        const attempt = leadAttempts.get(key);
+        if (!attempt || attempt.resetAt <= now) {
+          leadAttempts.set(key, { count: 1, resetAt: now + LEAD_WINDOW_MS });
+        } else if (attempt.count >= LEAD_LIMIT) {
+          return { success: true } as const;
+        } else {
+          attempt.count += 1;
+        }
+
+        // The field is intentionally invisible in the UI. Bots that fill it
+        // receive the same generic success response without touching the DB.
+        if (input.website.trim()) return { success: true } as const;
+
+        await createCreatorLead({
+          name: input.name.replace(/\s+/g, " "),
+          email: input.email,
+          category: input.category,
+        });
+        return { success: true } as const;
+      }),
   }),
 
   // TODO: add feature routers here, e.g.
