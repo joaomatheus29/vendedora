@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Heart,
   LayoutGrid,
+  LockKeyhole,
   Play,
   Search,
   ShieldCheck,
@@ -26,6 +27,8 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
 
 type Product = {
   title: string;
@@ -182,12 +185,6 @@ function Home() {
         <div className="how-cards"><div className="how-card buyer-card"><span className="number">01</span><BookOpen size={25} /><h3>Para quem aprende</h3><p>Encontre conteúdo direto ao ponto, criado por quem vive o que ensina. Compre uma vez e acesse quando quiser.</p><a href="#explorar">Encontrar algo para mim <ArrowRight size={16} /></a></div><div className="how-card creator-card"><span className="number">02</span><Users size={25} /><h3>Para quem ensina</h3><p>Transforme sua experiência em um produto digital. Publique, alcance novas pessoas e cresça com seu conhecimento.</p><Link href="/vender">Quero publicar <ArrowRight size={16} /></Link></div></div>
       </section>
 
-      <section className="premium-strip">
-        <div className="premium-strip-mark"><Crown size={22} /></div>
-        <div><span className="section-kicker">Para quem quer crescer</span><h2>Mais ferramentas.<br /><em>Mais espaço para vender.</em></h2><p>Com o Vendedora Pro, sua experiência ganha uma vitrine completa.</p></div>
-        <Link href="/premium" className="premium-strip-link">Conhecer o Pro <ArrowRight size={17} /></Link>
-      </section>
-
       <section className="creator-banner"><div><span className="section-kicker light-kicker">Seu conhecimento tem valor</span><h2>Publique o que você sabe.<br /><em>A gente ajuda a encontrar quem precisa.</em></h2></div><Link href="/vender"><Button size="lg" className="light-cta">Começar a vender <ArrowRight size={18} /></Button></Link></section>
     </main>
     <footer className="site-footer"><div className="footer-brand"><Link href="/" className="brand"><span className="brand-mark"><Star size={14} fill="currentColor" /></span>vendedora</Link><p>Conhecimento que encontra<br />a pessoa certa.</p></div><div className="footer-links"><div><strong>Descobrir</strong><a href="#explorar">Produtos</a><a href="#como-funciona">Como funciona</a><Link href="/premium">Plano Pro</Link></div><div><strong>Criar</strong><Link href="/vender">Venda na Vendedora</Link><a href="#">Central de ajuda</a></div><div><strong>Vendedora</strong><Link href="/sobre">Sobre nós</Link><a href="#">Termos e privacidade</a></div></div><div className="footer-bottom"><span>© 2026 Vendedora</span><span>Produzido por João Matheus</span><span>Feito para quem faz acontecer.</span></div></footer>
@@ -214,6 +211,9 @@ export function Premium() {
 }
 
 export function Dashboard() {
+  const auth = useAuth();
+  if (auth.loading) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><LockKeyhole size={24} /></div><span className="section-kicker">Verificando acesso</span><h1>Preparando seu painel.</h1><p>Um instante enquanto confirmamos sua sessão.</p></div></main></div>;
+  if (!auth.isAuthenticated) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><LockKeyhole size={24} /></div><span className="section-kicker">Área protegida</span><h1>Seu painel fica aqui.</h1><p>Entre na sua conta para acessar métricas, produtos e recursos exclusivos do Vendedora Pro.</p><div className="access-actions"><Button className="primary-cta" onClick={() => startLogin()}>Entrar na Vendedora <ArrowRight size={17} /></Button><Link href="/premium" className="text-link">Conhecer o Premium <ArrowRight size={16} /></Link></div></div></main></div>;
   return <div className="site-shell"><Header /><main className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">Área do criador</span><h1>Bom dia, João.</h1><p>Seu próximo produto já pode começar aqui.</p></div><span className="dashboard-plan"><Crown size={15} /> Vendedora Pro</span></div><div className="dashboard-stats"><div><span>Receita este mês</span><strong>R$ 2.840</strong><small className="positive">↑ 18,4% vs. mês passado</small></div><div><span>Alunos ativos</span><strong>318</strong><small>+42 neste mês</small></div><div><span>Visualizações</span><strong>4.921</strong><small>Conversão de 6,4%</small></div></div><div className="dashboard-grid"><section className="dashboard-panel"><div className="panel-heading"><div><span className="section-kicker">Seus produtos</span><h2>O que está no ar</h2></div><Button className="small-action"><Upload size={15} /> Novo produto</Button></div><div className="product-row"><div className="row-art coral"><Video size={20} /></div><div><strong>Conteúdo que vende</strong><span>Mini-curso · Publicado</span></div><b>R$ 1.764</b><ArrowUpRight size={17} /></div><div className="product-row"><div className="row-art blue"><FileText size={20} /></div><div><strong>Kit de propostas freelance</strong><span>Template · Publicado</span></div><b>R$ 1.076</b><ArrowUpRight size={17} /></div><Button variant="ghost" className="full-panel-link">Ver todos os produtos <ArrowRight size={15} /></Button></section><section className="dashboard-panel next-panel"><span className="next-icon"><Sparkles size={19} /></span><span className="section-kicker">Próximo passo</span><h2>Crie seu primeiro cupom</h2><p>Ofertas pontuais ajudam você a transformar interesse em decisão.</p><Button className="small-action">Criar cupom <ArrowRight size={15} /></Button><div className="progress-line"><span /></div><small>1 de 4 recursos Pro explorados</small></section></div></main></div>;
 }
 

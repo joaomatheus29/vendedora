@@ -17,6 +17,8 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Página de captação para vendedores interessados.
 - Página Premium com comparação entre plano Essencial e Vendedora Pro.
 - Painel demonstrativo do criador com métricas, produtos e próximos passos.
+- Faixa Premium removida da home para manter a descoberta inicial limpa.
+- Painel Premium protegido: visitantes precisam autenticar-se antes de visualizar dados do criador.
 - Navegação responsiva e acessível.
 - Rotas públicas declaradas no manifesto.
 
