@@ -2,7 +2,7 @@
 
 ## Produto
 
-Vendora é um marketplace brasileiro de produtos digitais e aulas. Esta primeira entrega é um MVP de descoberta e aquisição: apresenta a proposta, explora categorias, mostra ofertas de exemplo e capta interesse de compradores e vendedores. Pagamento dividido, hospedagem segura de arquivos e repasses entram após a validação da demanda.
+Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primeira entrega é um MVP de descoberta e aquisição: apresenta a proposta, explora categorias, mostra ofertas de exemplo e capta interesse de compradores e vendedores. Pagamento dividido, hospedagem segura de arquivos e repasses entram após a validação da demanda.
 
 ## Estrutura técnica
 
@@ -41,6 +41,6 @@ Vendora é um marketplace brasileiro de produtos digitais e aulas. Esta primeira
 
 **Voz:** headlines objetivas e microcopy que reduz ansiedade. Exemplos: “Aprenda algo que muda sua próxima semana.” e “Publique o que você sabe. A gente ajuda a encontrar quem precisa.”
 
-**Wordmark:** “vendora” em minúsculas, com o ponto do “i” inexistente substituído por uma pequena estrela coral sobre a marca em aplicações futuras.
+**Wordmark:** “vendedora” em minúsculas, com o ponto do “i” inexistente substituído por uma pequena estrela coral sobre a marca em aplicações futuras.
 
 **Cor proprietária:** coral “Sinal” `#F06449`.

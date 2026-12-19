@@ -1,4 +1,4 @@
-# Requisitos do MVP Vendora
+# Requisitos do MVP Vendedora
 
 ## Objetivo
 
@@ -28,7 +28,7 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 
 ## Critérios de aceitação
 
-- Um visitante entende em poucos segundos que a Vendora conecta criadores e compradores.
+- Um visitante entende em poucos segundos que a Vendedora conecta criadores e compradores.
 - Um comprador consegue explorar categorias e filtrar a vitrine localmente.
 - Um criador encontra um caminho claro para demonstrar interesse em vender.
 - A experiência funciona em mobile e desktop.
