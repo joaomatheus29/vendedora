@@ -311,8 +311,8 @@ export async function createProductCheckoutSession(req: Request, user: Authentic
   add("cancel_url", `${origin}/pagamento?status=cancelled&kind=product`);
   add("customer_email", user.email);
   add("client_reference_id", `${user.id}:${product.slug}`);
-  add("payment_method_types[0]", "card");
-  add("payment_method_types[1]", "pix");
+  add("allowed_payment_method_types[0]", "card");
+  add("allowed_payment_method_types[1]", "pix");
   add("payment_method_options[pix][expires_after_seconds]", 14400);
   add("metadata[kind]", "digital_product");
   add("metadata[user_id]", String(user.id));

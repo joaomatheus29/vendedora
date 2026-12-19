@@ -62,8 +62,8 @@ describe("marketplace checkout sandbox", () => {
     const [, options] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
     const body = String(options.body);
     expect(body).toContain("mode=payment");
-    expect(body).toContain("payment_method_types%5B0%5D=card");
-    expect(body).toContain("payment_method_types%5B1%5D=pix");
+    expect(body).toContain("allowed_payment_method_types%5B0%5D=card");
+    expect(body).toContain("allowed_payment_method_types%5B1%5D=pix");
     expect(body).toContain("metadata%5Bkind%5D=digital_product");
   });
 
