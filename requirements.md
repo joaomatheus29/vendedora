@@ -14,6 +14,7 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Home com proposta clara e CTAs para explorar e vender.
 - Explorar com categorias, busca local e cards de produtos de demonstração.
 - Cada card abre uma página estável `/produto/:slug` com título, criador, formato, descrição, conteúdo incluído e CTA honesto.
+- Os quatro itens atuais são cursos demonstrativos curtos, cada um com uma prévia de aula em vídeo e controles responsivos; o vídeo é apenas mídia de demonstração e não representa entrega privada.
 - Catálogo, métricas, avaliações e preços demonstrativos são identificados como amostra; não há prova social inventada apresentada como real.
 - Favoritos funcionam no navegador e permanecem salvos em `localStorage` por produto.
 - Seção de confiança e explicação do modelo com links funcionais.
@@ -53,6 +54,7 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Um visitante entende em poucos segundos que a Vendedora conecta criadores e compradores.
 - Um comprador consegue explorar categorias e filtrar a vitrine localmente.
 - Um comprador consegue abrir detalhes de qualquer produto demonstrativo e entende que a compra ainda não está ativa.
+- Um comprador consegue assistir à prévia em vídeo de cada curso demonstrativo em desktop e mobile.
 - Favoritar um produto altera o estado visual e sobrevive a um refresh no mesmo navegador.
 - Um criador encontra um caminho claro para demonstrar interesse e o cadastro só confirma sucesso quando a gravação é aceita pelo servidor.
 - Os links de navegação e rodapé não usam destinos vazios ou âncoras quebradas em páginas internas.

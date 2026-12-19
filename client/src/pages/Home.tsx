@@ -46,8 +46,11 @@ type Product = {
   includes: string[];
   color: string;
   icon: LucideIcon;
+  videoTitle: string;
   badge?: string;
 };
+
+const DEMO_VIDEO_URL = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
 const products: Product[] = [
   {
@@ -61,6 +64,7 @@ const products: Product[] = [
     includes: ["4 aulas curtas", "Roteiro de planejamento", "Checklist de publicação"],
     color: "coral",
     icon: Video,
+    videoTitle: "Como transformar uma ideia em conteúdo",
     badge: "Mais procurado",
   },
   {
@@ -68,36 +72,39 @@ const products: Product[] = [
     title: "Kit de propostas freelance",
     creator: "por Estúdio Norte",
     category: "Negócios",
-    format: "Templates · 32 arquivos",
+    format: "Mini-curso · 3 aulas",
     price: "R$ 29,00",
-    description: "Modelos editáveis para apresentar escopo, prazo e investimento com mais clareza em trabalhos freelance.",
-    includes: ["32 templates editáveis", "Modelos de escopo", "Guia de apresentação"],
+    description: "Um curso direto para montar propostas freelance mais claras, profissionais e fáceis de apresentar.",
+    includes: ["3 aulas curtas", "Modelos de escopo", "Guia de apresentação"],
     color: "blue",
     icon: FileText,
+    videoTitle: "A estrutura de uma proposta que explica valor",
   },
   {
     slug: "ia-para-a-rotina-real",
     title: "IA para a rotina real",
     creator: "por Lucas Azevedo",
     category: "Tecnologia",
-    format: "Aulas práticas · 6 módulos",
+    format: "Mini-curso · 6 aulas",
     price: "R$ 79,00",
     description: "Aulas diretas para usar inteligência artificial em tarefas comuns sem depender de jargão técnico.",
-    includes: ["6 módulos práticos", "Exemplos de prompts", "Material de apoio"],
+    includes: ["6 aulas práticas", "Exemplos de prompts", "Material de apoio"],
     color: "yellow",
     icon: WandSparkles,
+    videoTitle: "O primeiro fluxo de IA para a rotina",
   },
   {
     slug: "ingles-para-reunioes",
     title: "Inglês para reuniões",
     creator: "por Camila Rocha",
     category: "Carreira",
-    format: "Aula ao vivo + material",
+    format: "Mini-curso · 4 aulas",
     price: "R$ 39,00",
-    description: "Vocabulário e estruturas para participar de reuniões em inglês com mais segurança e objetividade.",
-    includes: ["Aula guiada", "Material de revisão", "Exercícios de conversação"],
+    description: "Um curso leve para participar de reuniões em inglês com mais segurança e objetividade.",
+    includes: ["4 aulas curtas", "Material de revisão", "Exercícios de conversação"],
     color: "green",
     icon: GraduationCap,
+    videoTitle: "Frases essenciais para abrir uma reunião",
   },
 ];
 
@@ -312,7 +319,7 @@ export function ProductDetails() {
   const product = products.find((item) => item.slug === params?.slug);
   if (!product) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><Search size={24} /></div><span className="section-kicker">Produto não encontrado</span><h1>Essa página não existe.</h1><p>Volte ao catálogo para escolher outro produto demonstrativo.</p><Link href="/explorar" className="text-link">Voltar ao catálogo <ArrowRight size={16} /></Link></div></main><SiteFooter /></div>;
   const Icon = product.icon;
-  return <div className="site-shell"><Header /><main className="product-detail-page"><Link href="/explorar" className="back-link"><ArrowRight size={15} className="back-arrow" /> Voltar ao catálogo</Link><div className="product-detail-grid"><div className={`product-detail-art ${product.color}`}><span className="detail-demo-badge"><Sparkles size={14} /> Produto demonstrativo</span><div className="detail-art-icon"><Icon size={76} strokeWidth={1.25} /></div></div><article className="product-detail-copy"><span className="section-kicker">{product.category} · {product.format}</span><h1>{product.title}</h1><p className="detail-creator">{product.creator}</p><p className="detail-description">{product.description}</p><div className="detail-price"><strong>{product.price}</strong><span>valor de teste</span></div><div className="detail-notice"><strong>Checkout sandbox disponível</strong><span>Use dados de teste da Stripe para validar cartão ou Pix. O webhook confirma o pedido, mas este produto demonstrativo não libera arquivo nem área do aluno.</span></div><ProductCheckoutButton productSlug={product.slug} /><Link href="/vender" className="text-link">Quero publicar um produto real <ArrowRight size={16} /></Link></article></div><section className="included-card"><span className="section-kicker">O que este exemplo inclui</span><h2>Uma experiência clara do começo ao fim.</h2><div className="included-grid">{product.includes.map((item) => <div key={item}><Check size={17} /><span>{item}</span></div>)}</div></section></main><SiteFooter /></div>;
+  return <div className="site-shell"><Header /><main className="product-detail-page"><Link href="/explorar" className="back-link"><ArrowRight size={15} className="back-arrow" /> Voltar ao catálogo</Link><div className="product-detail-grid"><div className={`product-detail-art ${product.color}`}><span className="detail-demo-badge"><Sparkles size={14} /> Curso demonstrativo</span><div className="detail-art-icon"><Icon size={76} strokeWidth={1.25} /></div></div><article className="product-detail-copy"><span className="section-kicker">{product.category} · {product.format}</span><h1>{product.title}</h1><p className="detail-creator">{product.creator}</p><p className="detail-description">{product.description}</p><div className="detail-price"><strong>{product.price}</strong><span>valor de teste</span></div><div className="detail-notice"><strong>Checkout sandbox disponível</strong><span>Use dados de teste da Stripe para validar cartão ou Pix. O webhook confirma o pedido, mas este curso demonstrativo não libera uma área de aluno real.</span></div><ProductCheckoutButton productSlug={product.slug} /><Link href="/vender" className="text-link">Quero publicar um curso real <ArrowRight size={16} /></Link></article></div><section className="course-preview"><div className="course-preview-heading"><div><span className="section-kicker">Aula em vídeo</span><h2>{product.videoTitle}</h2></div><span className="course-video-badge"><Video size={14} /> Prévia · 01</span></div><video className="course-video" controls preload="metadata" playsInline><source src={DEMO_VIDEO_URL} type="video/mp4" />Seu navegador não suporta vídeo HTML5.</video><p className="course-video-caption">Vídeo demonstrativo para mostrar a experiência de uma aula dentro do curso.</p></section><section className="included-card"><span className="section-kicker">O que este curso inclui</span><h2>Uma experiência clara do começo ao fim.</h2><div className="included-grid">{product.includes.map((item) => <div key={item}><Check size={17} /><span>{item}</span></div>)}</div></section></main><SiteFooter /></div>;
 }
 
 export function Sell() {
