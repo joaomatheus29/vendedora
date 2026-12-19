@@ -27,14 +27,19 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Acesso ao painel condicionado ao entitlement Premium persistido após webhook Stripe verificado.
 - Retorno de checkout separado em confirmação pendente e cancelamento, sem liberar acesso pela URL.
 - Histórico autenticado de pagamentos com data, valor e status.
+- Checkout sandbox de compra única em BRL para os produtos demonstrativos, com cartão e Pix habilitados pela Stripe.
+- Pedidos de marketplace persistidos separadamente da assinatura Pro, com método, valor, produto e status `pending`, `paid` ou `failed`.
+- Retorno do checkout de produto mostrando confirmação pendente; nenhum pedido é considerado pago pela URL do navegador.
+- Dashboard financeiro sandbox em `/financeiro`, com totais, pedidos recentes e identificação do método Pix/cartão; administradores visualizam os pedidos da plataforma e demais usuários visualizam seus próprios testes.
+- Webhook Stripe assinado e idempotente atualizando pedidos por `checkout.session.completed`, `payment_intent.succeeded` e `payment_intent.payment_failed`.
 - Páginas públicas de termos, privacidade, reembolso e ajuda, com copy alinhada ao estado real do MVP.
 - Navegação responsiva e acessível.
 - Rotas públicas declaradas no manifesto.
 
 ## Fora do escopo atual
 
-- Checkout de compra única de produtos do marketplace.
-- Split de pagamento, repasses financeiros e cobrança em produção/live.
+- Entrega privada de arquivos e área do aluno para os produtos do sandbox.
+- Split de pagamento, Stripe Connect, repasses financeiros e cobrança em produção/live.
 - Login e recuperação de conta específicos da plataforma.
 - Upload e entrega privada de arquivos.
 - Área do aluno, avaliações, antifraude e moderação automatizada.
@@ -55,3 +60,4 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - O checkout é criado no servidor e inclui a identidade do usuário, e o endpoint `/api/stripe/webhook` verifica a assinatura usando o corpo bruto.
 - Eventos Stripe redeliveridos não duplicam pagamentos ou concessões de acesso.
 - A rota `/pagamentos` mostra o histórico apenas para usuários autenticados.
+- O checkout sandbox usa apenas dados de teste da Stripe; não há promessa de entrega ou movimentação de dinheiro real.

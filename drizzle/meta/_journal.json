@@ -29,6 +29,13 @@
       "when": 1797715239240,
       "tag": "0003_shiny_stone_men",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797716045457,
+      "tag": "0004_panoramic_odin",
+      "breakpoints": true
     }
   ]
 }

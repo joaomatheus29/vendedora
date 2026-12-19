@@ -3,8 +3,8 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
-import { createProCheckoutSession } from "./payments";
-import { createCreatorLead, getPaymentHistory, getPremiumEntitlement } from "./db";
+import { createProductCheckoutSession, createProCheckoutSession } from "./payments";
+import { createCreatorLead, getMarketplaceDashboard, getPaymentHistory, getPremiumEntitlement } from "./db";
 
 const leadAttempts = new Map<string, { count: number; resetAt: number }>();
 const LEAD_WINDOW_MS = 15 * 60 * 1000;
@@ -46,6 +46,14 @@ export const appRouter = router({
       };
     }),
     history: protectedProcedure.query(({ ctx }) => getPaymentHistory(ctx.user.id)),
+  }),
+
+  marketplace: router({
+    createCheckout: protectedProcedure
+      .input(z.object({ productSlug: z.string().min(1).max(160) }))
+      .mutation(({ ctx, input }) => createProductCheckoutSession(ctx.req, ctx.user, input.productSlug)),
+    dashboard: protectedProcedure.query(({ ctx }) =>
+      getMarketplaceDashboard(ctx.user.id, ctx.user.role === "admin")),
   }),
 
   creatorLeads: router({

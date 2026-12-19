@@ -141,7 +141,7 @@ function ProductCard({ product }: { product: Product }) {
           <div className="eyebrow-row"><span>{product.category}</span>{product.badge && <b>{product.badge}</b>}</div>
           <h3>{product.title}</h3>
           <p className="creator">{product.creator}</p>
-          <div className="product-meta"><span><Sparkles size={13} /> Produto de exemplo</span><span>Compra em breve</span></div>
+          <div className="product-meta"><span><Sparkles size={13} /> Produto de exemplo</span><span>Checkout sandbox</span></div>
           <div className="price-row"><strong>{product.price}</strong><span className="card-action">Ver produto <ArrowRight size={15} /></span></div>
         </div>
       </Link>
@@ -217,6 +217,33 @@ function ProCheckoutButton({ interval, className = "" }: { interval: "monthly" |
   </Button>;
 }
 
+function ProductCheckoutButton({ productSlug }: { productSlug: string }) {
+  const auth = useAuth();
+  const checkout = trpc.marketplace.createCheckout.useMutation();
+  const blankWindow = { current: null as Window | null };
+  const startCheckout = () => {
+    if (auth.loading || !auth.isAuthenticated) {
+      startLogin();
+      return;
+    }
+    blankWindow.current = window.open("about:blank", "_blank");
+    checkout.mutate({ productSlug }, {
+      onSuccess: ({ url }) => {
+        toast.success("Abrimos o checkout sandbox seguro da Stripe.");
+        if (blankWindow.current) blankWindow.current.location.href = url;
+        else window.location.assign(url);
+      },
+      onError: (error) => {
+        blankWindow.current?.close();
+        toast.error(error.message || "Não foi possível iniciar o checkout sandbox.");
+      },
+    });
+  };
+  return <Button className="primary-cta" onClick={startCheckout} disabled={checkout.isPending}>
+    {checkout.isPending ? "Preparando checkout..." : "Testar checkout sandbox"} <CreditCard size={17} />
+  </Button>;
+}
+
 function ExploreSection() {
   const [activeCategory, setActiveCategory] = useState("Todos");
   const [query, setQuery] = useState("");
@@ -235,7 +262,7 @@ function ExploreSection() {
       <div className="category-tabs">{categories.map(({ label, icon: Icon }) => <button key={label} className={activeCategory === label ? "active" : ""} onClick={() => setActiveCategory(label)}><Icon size={16} />{label}</button>)}</div>
       <label className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar uma habilidade..." aria-label="Buscar produtos" /></label>
     </div>
-    <div className="catalog-disclosure"><Sparkles size={15} /><span><strong>Catálogo demonstrativo.</strong> Estes produtos são exemplos de interface; a compra e a entrega digital entram na próxima fase.</span></div>
+    <div className="catalog-disclosure"><Sparkles size={15} /><span><strong>Sandbox de pagamentos.</strong> O checkout de teste aceita cartão e Pix; não há entrega real de arquivo nesta fase.</span></div>
     <div className="product-grid">{filtered.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
     {filtered.length === 0 && <div className="empty-state"><Search size={28} /><p>Nenhum produto encontrado ainda.</p><Button variant="outline" onClick={() => { setQuery(""); setActiveCategory("Todos"); }}>Limpar busca</Button></div>}
   </section>;
@@ -283,7 +310,7 @@ export function ProductDetails() {
   const product = products.find((item) => item.slug === params?.slug);
   if (!product) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><Search size={24} /></div><span className="section-kicker">Produto não encontrado</span><h1>Essa página não existe.</h1><p>Volte ao catálogo para escolher outro produto demonstrativo.</p><Link href="/explorar" className="text-link">Voltar ao catálogo <ArrowRight size={16} /></Link></div></main><SiteFooter /></div>;
   const Icon = product.icon;
-  return <div className="site-shell"><Header /><main className="product-detail-page"><Link href="/explorar" className="back-link"><ArrowRight size={15} className="back-arrow" /> Voltar ao catálogo</Link><div className="product-detail-grid"><div className={`product-detail-art ${product.color}`}><span className="detail-demo-badge"><Sparkles size={14} /> Produto demonstrativo</span><div className="detail-art-icon"><Icon size={76} strokeWidth={1.25} /></div></div><article className="product-detail-copy"><span className="section-kicker">{product.category} · {product.format}</span><h1>{product.title}</h1><p className="detail-creator">{product.creator}</p><p className="detail-description">{product.description}</p><div className="detail-price"><strong>{product.price}</strong><span>valor ilustrativo</span></div><div className="detail-notice"><strong>Compra em desenvolvimento</strong><span>Este item faz parte do catálogo demonstrativo. O checkout, a entrega do arquivo e a área do aluno ainda não estão ativos.</span></div><Link href="/vender"><Button className="primary-cta">Quero publicar na Vendedora <ArrowRight size={17} /></Button></Link></article></div><section className="included-card"><span className="section-kicker">O que este exemplo inclui</span><h2>Uma experiência clara do começo ao fim.</h2><div className="included-grid">{product.includes.map((item) => <div key={item}><Check size={17} /><span>{item}</span></div>)}</div></section></main><SiteFooter /></div>;
+  return <div className="site-shell"><Header /><main className="product-detail-page"><Link href="/explorar" className="back-link"><ArrowRight size={15} className="back-arrow" /> Voltar ao catálogo</Link><div className="product-detail-grid"><div className={`product-detail-art ${product.color}`}><span className="detail-demo-badge"><Sparkles size={14} /> Produto demonstrativo</span><div className="detail-art-icon"><Icon size={76} strokeWidth={1.25} /></div></div><article className="product-detail-copy"><span className="section-kicker">{product.category} · {product.format}</span><h1>{product.title}</h1><p className="detail-creator">{product.creator}</p><p className="detail-description">{product.description}</p><div className="detail-price"><strong>{product.price}</strong><span>valor de teste</span></div><div className="detail-notice"><strong>Checkout sandbox disponível</strong><span>Use dados de teste da Stripe para validar cartão ou Pix. O webhook confirma o pedido, mas este produto demonstrativo não libera arquivo nem área do aluno.</span></div><ProductCheckoutButton productSlug={product.slug} /><Link href="/vender" className="text-link">Quero publicar um produto real <ArrowRight size={16} /></Link></article></div><section className="included-card"><span className="section-kicker">O que este exemplo inclui</span><h2>Uma experiência clara do começo ao fim.</h2><div className="included-grid">{product.includes.map((item) => <div key={item}><Check size={17} /><span>{item}</span></div>)}</div></section></main><SiteFooter /></div>;
 }
 
 export function Sell() {
@@ -321,7 +348,7 @@ export function Dashboard() {
   if (!auth.isAuthenticated) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><LockKeyhole size={24} /></div><span className="section-kicker">Área protegida</span><h1>Seu painel fica aqui.</h1><p>Entre na sua conta para acessar métricas, produtos e recursos exclusivos da Vendedora Pro.</p><div className="access-actions"><Button className="primary-cta" onClick={() => startLogin()}>Entrar na Vendedora <ArrowRight size={17} /></Button><Link href="/premium" className="text-link">Conhecer o Premium <ArrowRight size={16} /></Link></div></div></main></div>;
   if (entitlement.isLoading) return <AccessState title="Confirmando seu plano." copy="Estamos verificando o entitlement salvo da sua assinatura." />;
   if (!entitlement.data?.isActive) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><Crown size={24} /></div><span className="section-kicker">Vendedora Pro</span><h1>Ative seu painel de criador.</h1><p>O painel é liberado depois que a Stripe confirma sua assinatura. Você pode voltar para o checkout a qualquer momento.</p><div className="access-actions"><ProCheckoutButton interval="monthly" className="primary-cta" /><Link href="/pagamentos" className="text-link">Ver histórico <ArrowRight size={16} /></Link></div></div></main></div>;
-  return <div className="site-shell"><Header /><main className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">Área do criador</span><h1>Bom dia, {auth.user?.name?.split(" ")[0] || "criador"}.</h1><p>Seu próximo produto já pode começar aqui.</p></div><span className="dashboard-plan"><Crown size={15} /> Vendedora Pro</span></div><div className="dashboard-stats"><div><span>Receita este mês</span><strong>R$ 2.840</strong><small className="positive">↑ 18,4% vs. mês passado</small></div><div><span>Alunos ativos</span><strong>318</strong><small>+42 neste mês</small></div><div><span>Visualizações</span><strong>4.921</strong><small>Conversão de 6,4%</small></div></div><div className="dashboard-demo-note"><Sparkles size={15} /> Métricas de demonstração — dados reais entram quando seus produtos forem publicados.</div><div className="dashboard-grid"><section className="dashboard-panel"><div className="panel-heading"><div><span className="section-kicker">Seus produtos</span><h2>O que está no ar</h2></div><Button className="small-action"><Upload size={15} /> Novo produto</Button></div><div className="product-row"><div className="row-art coral"><Video size={20} /></div><div><strong>Conteúdo que vende</strong><span>Mini-curso · Exemplo</span></div><b>R$ 1.764</b><ArrowUpRight size={17} /></div><div className="product-row"><div className="row-art blue"><FileText size={20} /></div><div><strong>Kit de propostas freelance</strong><span>Template · Exemplo</span></div><b>R$ 1.076</b><ArrowUpRight size={17} /></div><Link href="/pagamentos" className="full-panel-link">Ver histórico de pagamentos <ArrowRight size={15} /></Link></section><section className="dashboard-panel next-panel"><span className="next-icon"><Sparkles size={19} /></span><span className="section-kicker">Próximo passo</span><h2>Crie seu primeiro cupom</h2><p>Ofertas pontuais ajudam você a transformar interesse em decisão.</p><Button className="small-action">Criar cupom <ArrowRight size={15} /></Button><div className="progress-line"><span /></div><small>1 de 4 recursos Pro explorados</small></section></div></main></div>;
+  return <div className="site-shell"><Header /><main className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">Área do criador</span><h1>Bom dia, {auth.user?.name?.split(" ")[0] || "criador"}.</h1><p>Seu próximo produto já pode começar aqui.</p></div><span className="dashboard-plan"><Crown size={15} /> Vendedora Pro</span></div><div className="dashboard-stats"><div><span>Receita este mês</span><strong>R$ 2.840</strong><small className="positive">↑ 18,4% vs. mês passado</small></div><div><span>Alunos ativos</span><strong>318</strong><small>+42 neste mês</small></div><div><span>Visualizações</span><strong>4.921</strong><small>Conversão de 6,4%</small></div></div><div className="dashboard-demo-note"><Sparkles size={15} /> Métricas de demonstração — dados reais entram quando seus produtos forem publicados.</div><div className="dashboard-grid"><section className="dashboard-panel"><div className="panel-heading"><div><span className="section-kicker">Seus produtos</span><h2>O que está no ar</h2></div><Button className="small-action"><Upload size={15} /> Novo produto</Button></div><div className="product-row"><div className="row-art coral"><Video size={20} /></div><div><strong>Conteúdo que vende</strong><span>Mini-curso · Exemplo</span></div><b>R$ 1.764</b><ArrowUpRight size={17} /></div><div className="product-row"><div className="row-art blue"><FileText size={20} /></div><div><strong>Kit de propostas freelance</strong><span>Template · Exemplo</span></div><b>R$ 1.076</b><ArrowUpRight size={17} /></div><Link href="/financeiro" className="full-panel-link">Abrir painel financeiro sandbox <ArrowRight size={15} /></Link></section><section className="dashboard-panel next-panel"><span className="next-icon"><Sparkles size={19} /></span><span className="section-kicker">Próximo passo</span><h2>Crie seu primeiro cupom</h2><p>Ofertas pontuais ajudam você a transformar interesse em decisão.</p><Button className="small-action">Criar cupom <ArrowRight size={15} /></Button><div className="progress-line"><span /></div><small>1 de 4 recursos Pro explorados</small></section></div></main></div>;
 }
 
 function AccessState({ title, copy }: { title: string; copy: string }) {
@@ -342,6 +369,16 @@ export function Payments() {
   return <div className="site-shell"><Header /><main className="payments-page"><div className="payments-heading"><div><span className="section-kicker">Conta Vendedora</span><h1>Histórico de pagamentos.</h1><p>Veja o status das assinaturas e cobranças da Vendedora Pro.</p></div><Link href="/painel" className="text-link">Voltar ao painel <ArrowRight size={16} /></Link></div><section className="payments-card"><div className="payments-card-heading"><div><CreditCard size={19} /><h2>Suas cobranças</h2></div><span>Até 25 registros</span></div>{history.isLoading ? <div className="payments-empty">Carregando seu histórico...</div> : history.data?.length ? <div className="payment-list">{history.data.map((payment) => <div className="payment-item" key={payment.stripeCheckoutSessionId}><div className="payment-item-icon"><CheckCircle2 size={18} /></div><div className="payment-item-main"><strong>{payment.itemName}</strong><span>{new Date(payment.createdAt).toLocaleDateString("pt-BR")} · {payment.currency.toUpperCase()}</span></div><div className="payment-item-amount"><strong>{(payment.amount / 100).toLocaleString("pt-BR", { style: "currency", currency: payment.currency.toUpperCase() })}</strong><span className={`payment-status ${payment.status}`}>{paymentLabel(payment.status)}</span></div></div>)}</div> : <div className="payments-empty"><CreditCard size={25} /><strong>Nenhum pagamento encontrado.</strong><span>Quando você iniciar uma assinatura, a confirmação aparecerá aqui.</span><Link href="/premium" className="text-link">Conhecer a Vendedora Pro <ArrowRight size={16} /></Link></div>}</section></main></div>;
 }
 
+export function Finance() {
+  const auth = useAuth();
+  const dashboard = trpc.marketplace.dashboard.useQuery(undefined, { enabled: auth.isAuthenticated });
+  if (auth.loading) return <AccessState title="Abrindo o painel financeiro." copy="Um instante enquanto confirmamos sua sessão." />;
+  if (!auth.isAuthenticated) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><CreditCard size={24} /></div><span className="section-kicker">Painel protegido</span><h1>Entre para acompanhar o sandbox.</h1><p>Os pedidos e estados de pagamento ficam associados à sua conta Vendedora.</p><div className="access-actions"><Button className="primary-cta" onClick={() => startLogin()}>Entrar na Vendedora <ArrowRight size={17} /></Button><Link href="/explorar" className="text-link">Voltar ao catálogo <ArrowRight size={16} /></Link></div></div></main></div>;
+  const totals = dashboard.data?.totals;
+  const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return <div className="site-shell"><Header /><main className="payments-page"><div className="payments-heading"><div><span className="section-kicker">Sandbox Stripe</span><h1>Painel financeiro.</h1><p>Pedidos só ficam confirmados depois de um webhook Stripe assinado.</p></div><Link href="/explorar" className="text-link">Testar outro produto <ArrowRight size={16} /></Link></div><div className="dashboard-demo-note"><ShieldCheck size={15} /> Nenhum dado de cartão é armazenado. Use somente dados de teste oficiais da Stripe.</div><div className="dashboard-stats"><div><span>Pagos confirmados</span><strong>{money(totals?.paid || 0)}</strong><small>{totals?.paidCount || 0} pedidos pagos</small></div><div><span>Aguardando confirmação</span><strong>{money(totals?.pending || 0)}</strong><small>Pix pode permanecer pendente</small></div><div><span>Métodos testados</span><strong>{(totals?.pixCount || 0) + (totals?.cardCount || 0)}</strong><small>{totals?.pixCount || 0} Pix · {totals?.cardCount || 0} cartão</small></div></div><section className="payments-card"><div className="payments-card-heading"><div><CreditCard size={19} /><h2>Pedidos do sandbox</h2></div><span>{auth.user?.role === "admin" ? "Visão da plataforma" : "Sua conta"}</span></div>{dashboard.isLoading ? <div className="payments-empty">Carregando pedidos...</div> : dashboard.data?.orders.length ? <div className="payment-list">{dashboard.data.orders.map((order) => <div className="payment-item" key={order.stripeCheckoutSessionId}><div className="payment-item-icon">{order.paymentMethod === "pix" ? <Sparkles size={18} /> : <CheckCircle2 size={18} />}</div><div className="payment-item-main"><strong>{order.productTitle}</strong><span>{order.sellerName} · {new Date(order.createdAt).toLocaleDateString("pt-BR")} · {order.paymentMethod === "unknown" ? "método ainda não identificado" : order.paymentMethod.toUpperCase()}</span></div><div className="payment-item-amount"><strong>{money(order.amount)}</strong><span className={`payment-status ${order.status}`}>{paymentLabel(order.status)}</span></div></div>)}</div> : <div className="payments-empty"><CreditCard size={25} /><strong>Nenhum pedido sandbox ainda.</strong><span>Abra um produto, entre na conta e escolha cartão ou Pix no Checkout da Stripe.</span><Link href="/explorar" className="text-link">Explorar produtos <ArrowRight size={16} /></Link></div>}</section></main></div>;
+}
+
 export function About() {
   return <div className="site-shell"><Header /><main className="about-page"><div className="about-stamp"><Star size={22} fill="currentColor" /><span>VENDEDORA<br />DESDE 2026</span></div><div className="about-copy"><span className="section-kicker">Por que existimos</span><h1>Ideias boas<br /><em>merecem circular.</em></h1><p>A Vendedora nasceu para tornar mais simples transformar experiência em produto — e encontrar conhecimento útil sem perder tempo em promessas vazias. Estamos construindo a primeira versão com transparência, ouvindo criadores e compradores desde o início.</p><Link href="/explorar"><Button size="lg" className="primary-cta">Explorar a plataforma <ArrowRight size={18} /></Button></Link></div></main><SiteFooter /></div>;
 }
@@ -353,9 +390,9 @@ const infoContent: Record<InfoKind, { kicker: string; title: string; intro: stri
     title: "Termos de uso.",
     intro: "Esta página apresenta as regras gerais do MVP Vendedora. Ela não substitui uma revisão jurídica antes da abertura comercial da plataforma.",
     sections: [
-      { heading: "O que a Vendedora oferece", body: "A Vendedora está em fase de validação e apresenta uma vitrine demonstrativa de produtos digitais. O catálogo atual não representa ofertas disponíveis para compra e os preços exibidos são ilustrativos." },
+      { heading: "O que a Vendedora oferece", body: "A Vendedora está em fase de validação e apresenta uma vitrine demonstrativa de produtos digitais. O checkout atual é exclusivamente sandbox: usa dados de teste da Stripe, não movimenta dinheiro real e não entrega os produtos." },
       { heading: "Conta e uso responsável", body: "Ao entrar, você deve manter seus dados de acesso sob sua responsabilidade e usar a plataforma de forma lícita, respeitosa e sem tentar explorar falhas ou enviar conteúdo malicioso." },
-      { heading: "Próxima fase comercial", body: "Antes de habilitar compras, publicação aberta, repasses e entrega de arquivos, estes termos serão ampliados com regras de vendedores, compradores, comissões, cancelamentos e moderação." },
+      { heading: "Próxima fase comercial", body: "Antes de habilitar vendas reais, publicação aberta, repasses e entrega de arquivos, estes termos serão ampliados com regras de vendedores, compradores, comissões, cancelamentos e moderação." },
     ],
   },
   privacy: {
@@ -371,10 +408,10 @@ const infoContent: Record<InfoKind, { kicker: string; title: string; intro: stri
   refund: {
     kicker: "Antes de comprar",
     title: "Reembolso.",
-    intro: "A compra de produtos digitais ainda não está ativa no catálogo demonstrativo. Por isso, não há pedidos de produtos para reembolsar nesta fase.",
+    intro: "O checkout de produtos está ativo apenas em sandbox. Os testes não movimentam dinheiro real e não geram entrega de produto.",
     sections: [
       { heading: "Assinatura Vendedora Pro", body: "A assinatura Pro usa checkout da Stripe e seu status é confirmado por webhook. Em caso de cobrança, cancelamento ou dúvida sobre uma transação, consulte o comprovante do checkout e solicite suporte pelo canal comercial que será informado na abertura pública." },
-      { heading: "Produtos digitais", body: "Quando compras, entrega de arquivos e área do aluno forem liberadas, cada oferta terá regras de cancelamento e reembolso visíveis antes do pagamento." },
+      { heading: "Produtos digitais", body: "O teste de cartão ou Pix registra o status recebido por webhook, mas não libera arquivo ou área do aluno. Quando a operação real for liberada, cada oferta terá regras de cancelamento e reembolso visíveis antes do pagamento." },
       { heading: "Sem promessas escondidas", body: "Se uma página não disser claramente que a compra está disponível, considere o conteúdo apenas uma demonstração e não envie dados de pagamento." },
     ],
   },
@@ -383,7 +420,7 @@ const infoContent: Record<InfoKind, { kicker: string; title: string; intro: stri
     title: "Central de ajuda.",
     intro: "As respostas abaixo refletem exatamente o que já funciona e o que ainda está em construção.",
     sections: [
-      { heading: "Posso comprar um produto agora?", body: "Ainda não. Os quatro itens da vitrine são demonstrações de catálogo, sem checkout, entrega ou área do aluno. Você pode abrir cada detalhe para entender a experiência planejada." },
+      { heading: "Posso testar um produto agora?", body: "Sim, no sandbox. Abra um dos quatro produtos, entre na conta e use dados de teste da Stripe para simular cartão ou Pix. O webhook atualiza o painel financeiro, mas não há entrega real." },
       { heading: "Como publico meu curso ou material?", body: "Na primeira fase, entre em Para criadores e preencha o formulário de interesse. O cadastro é salvo para a abertura da turma inicial de criadores." },
       { heading: "O que é a Vendedora Pro?", body: "É a assinatura para criadores, com checkout Stripe mensal ou anual. O painel só é liberado após a confirmação do webhook; métricas mostradas no painel atual são demonstrações." },
       { heading: "Onde encontro termos e privacidade?", body: "Use os links no rodapé desta página. Eles também ficam disponíveis no rodapé da home, catálogo, página de venda e página Pro." },

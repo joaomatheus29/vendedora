@@ -12,10 +12,11 @@ Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primei
 - Estado do catálogo: catálogo centralizado no frontend com slugs estáveis para a experiência demonstrativa; billing, entitlement e leads usam a base gerenciada.
 - Favoritos: estado local por produto em `localStorage`, sem alegar persistência entre contas.
 - Rotas: `/`, `/explorar`, `/produto/:slug`, `/vender`, `/premium`, `/painel`, `/pagamentos`, `/pagamento`, `/sobre`, `/termos`, `/privacidade`, `/reembolso`, `/ajuda` e fallback `/404`.
-- Pagamentos: Checkout Stripe é criado no servidor com `customer_email`, `client_reference_id` e metadados de usuário/plano. O webhook `/api/stripe/webhook` recebe corpo bruto, valida assinatura e processa eventos de forma idempotente.
-- Persistência de billing: `stripe_customers`, `subscriptions`, `premium_entitlements`, `payments` e `processed_stripe_events`; nunca armazena dados de cartão ou payload bruto.
+- Pagamentos: Checkout Stripe é criado no servidor com `customer_email`, `client_reference_id` e metadados de usuário/produto. Assinaturas Pro usam `mode=subscription`; o checkout sandbox de produtos usa `mode=payment`, BRL e `card` + `pix`.
+- Persistência de billing: `stripe_customers`, `subscriptions`, `premium_entitlements`, `payments`, `marketplace_orders` e `processed_stripe_events`; nunca armazena dados de cartão ou payload bruto.
 - Persistência de aquisição: `creator_leads` guarda nome, e-mail, categoria, status e timestamps; a mutation pública normaliza dados, aplica honeypot e limite simples por origem.
-- Próxima fase: sellers, products reais, orders/purchases, payouts e reviews; upload privado e split de pagamento.
+- O sandbox tem quatro produtos demonstrativos centralizados no backend para permitir testes de checkout. `marketplace_orders` registra o pedido e só marca `paid` após evento Stripe verificado. O dashboard `/financeiro` agrega pedidos da plataforma para administradores e pedidos próprios para usuários comuns.
+- Próxima fase: sellers reais, produtos persistidos, Stripe Connect/onboarding, comissão, payouts e reviews; upload privado e área do aluno.
 
 ## Direções avaliadas
 

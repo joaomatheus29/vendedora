@@ -71,6 +71,29 @@ export const payments = mysqlTable("payments", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const marketplaceOrders = mysqlTable("marketplace_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  buyerUserId: int("buyerUserId").notNull(),
+  productSlug: varchar("productSlug", { length: 160 }).notNull(),
+  productTitle: varchar("productTitle", { length: 255 }).notNull(),
+  sellerName: varchar("sellerName", { length: 160 }).notNull(),
+  amount: int("amount").notNull(),
+  currency: varchar("currency", { length: 8 }).notNull().default("brl"),
+  paymentMethod: varchar("paymentMethod", { length: 32 }).notNull().default("unknown"),
+  status: varchar("status", { length: 32 }).notNull().default("pending"),
+  stripeCheckoutSessionId: varchar("stripeCheckoutSessionId", { length: 255 }).notNull().unique(),
+  stripePaymentIntentId: varchar("stripePaymentIntentId", { length: 255 }),
+  paidAt: timestamp("paidAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  buyerCreatedIdx: index("marketplace_orders_buyer_created_idx").on(table.buyerUserId, table.createdAt),
+  statusIdx: index("marketplace_orders_status_idx").on(table.status),
+}));
+
+export type MarketplaceOrder = typeof marketplaceOrders.$inferSelect;
+export type InsertMarketplaceOrder = typeof marketplaceOrders.$inferInsert;
+
 export const processedStripeEvents = mysqlTable("processed_stripe_events", {
   eventId: varchar("eventId", { length: 255 }).primaryKey(),
   eventType: varchar("eventType", { length: 128 }).notNull(),

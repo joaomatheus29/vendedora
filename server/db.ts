@@ -4,6 +4,7 @@ import mysql from "mysql2/promise";
 import {
   InsertUser,
   creatorLeads,
+  marketplaceOrders,
   payments,
   premiumEntitlements,
   processedStripeEvents,
@@ -241,6 +242,82 @@ export async function getPaymentHistory(userId: number) {
     .where(eq(payments.userId, userId))
     .orderBy(desc(payments.createdAt))
     .limit(25);
+}
+
+export async function getMarketplaceDashboard(userId: number, includeAll = false) {
+  const db = await getDb();
+  if (!db) return { orders: [], totals: { paid: 0, pending: 0, failed: 0, paidCount: 0, pixCount: 0, cardCount: 0 } };
+  const orders = includeAll
+    ? await db.select().from(marketplaceOrders).orderBy(desc(marketplaceOrders.createdAt)).limit(50)
+    : await db.select().from(marketplaceOrders)
+      .where(eq(marketplaceOrders.buyerUserId, userId))
+      .orderBy(desc(marketplaceOrders.createdAt))
+      .limit(50);
+  const totals = orders.reduce((result, order) => {
+    if (order.status === "paid") result.paid += order.amount;
+    if (order.status === "pending") result.pending += order.amount;
+    if (order.status === "failed") result.failed += order.amount;
+    if (order.status === "paid") result.paidCount += 1;
+    if (order.paymentMethod === "pix") result.pixCount += 1;
+    if (order.paymentMethod === "card") result.cardCount += 1;
+    return result;
+  }, { paid: 0, pending: 0, failed: 0, paidCount: 0, pixCount: 0, cardCount: 0 });
+  return { orders, totals };
+}
+
+export async function upsertMarketplaceOrder(input: {
+  buyerUserId: number;
+  productSlug: string;
+  productTitle: string;
+  sellerName: string;
+  amount: number;
+  currency: string;
+  paymentMethod: string;
+  status: string;
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId?: string | null;
+  paidAt?: Date | null;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(marketplaceOrders).values({
+    buyerUserId: input.buyerUserId,
+    productSlug: input.productSlug,
+    productTitle: input.productTitle,
+    sellerName: input.sellerName,
+    amount: input.amount,
+    currency: input.currency,
+    paymentMethod: input.paymentMethod,
+    status: input.status,
+    stripeCheckoutSessionId: input.stripeCheckoutSessionId,
+    stripePaymentIntentId: input.stripePaymentIntentId ?? null,
+    paidAt: input.paidAt ?? null,
+  }).onDuplicateKeyUpdate({
+    set: {
+      stripePaymentIntentId: input.stripePaymentIntentId ?? null,
+      paymentMethod: input.paymentMethod,
+      status: input.status,
+      amount: input.amount,
+      currency: input.currency,
+      paidAt: input.paidAt ?? null,
+    },
+  });
+}
+
+export async function updateMarketplaceOrderStatusByIntent(
+  stripePaymentIntentId: string,
+  status: string,
+  paidAt?: Date | null,
+  paymentMethod?: string,
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const updateSet: Record<string, unknown> = {
+    status,
+    paidAt: paidAt ?? null,
+  };
+  if (paymentMethod === "pix" || paymentMethod === "card") updateSet.paymentMethod = paymentMethod;
+  await db.update(marketplaceOrders).set(updateSet).where(eq(marketplaceOrders.stripePaymentIntentId, stripePaymentIntentId));
 }
 
 export async function createCreatorLead(input: {

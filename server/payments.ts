@@ -6,13 +6,15 @@ import {
   hasProcessedStripeEvent,
   markStripeEventProcessed,
   getPremiumEntitlement,
+  updateMarketplaceOrderStatusByIntent,
   updatePaymentStatusByIntent,
+  upsertMarketplaceOrder,
   upsertPayment,
   upsertPremiumEntitlement,
   upsertStripeCustomer,
   upsertSubscription,
 } from "./db";
-import { getProPlan, type ProBillingInterval } from "./products";
+import { getDigitalProduct, getProPlan, type ProBillingInterval } from "./products";
 
 type StripeObject = Record<string, any>;
 type StripeEvent = {
@@ -154,7 +156,85 @@ export async function createProCheckoutSession(req: Request, user: Authenticated
   return { id: getString(session.id) || null, url, plan: plan.key };
 }
 
+export async function createProductCheckoutSession(req: Request, user: AuthenticatedUser, productSlug: string) {
+  if (!user.email) throw new Error("Sua conta precisa ter um e-mail para iniciar o checkout");
+  const product = getDigitalProduct(productSlug);
+  if (!product) throw new Error("Produto não encontrado");
+  const origin = browserOrigin(req);
+  const form = new URLSearchParams();
+  const add = (key: string, value: string | number | boolean) => form.set(key, String(value));
+
+  add("mode", "payment");
+  add("success_url", `${origin}/pagamento?status=product-return&session_id={CHECKOUT_SESSION_ID}`);
+  add("cancel_url", `${origin}/pagamento?status=cancelled&kind=product`);
+  add("customer_email", user.email);
+  add("client_reference_id", `${user.id}:${product.slug}`);
+  add("payment_method_types[0]", "card");
+  add("payment_method_types[1]", "pix");
+  add("payment_method_options[pix][expires_after_seconds]", 14400);
+  add("metadata[kind]", "digital_product");
+  add("metadata[user_id]", String(user.id));
+  add("metadata[product_slug]", product.slug);
+  add("metadata[seller_name]", product.sellerName);
+  add("line_items[0][price_data][currency]", product.currency);
+  add("line_items[0][price_data][unit_amount]", product.amount);
+  add("line_items[0][price_data][product_data][name]", product.title);
+  add("line_items[0][price_data][product_data][description]", "Produto demonstrativo — checkout sandbox Vendedora");
+  add("line_items[0][quantity]", 1);
+
+  const session = await stripePost("/checkout/sessions", form);
+  const url = getString(session.url);
+  const sessionId = getString(session.id);
+  if (!url || !sessionId) throw new Error("Stripe não retornou uma sessão de checkout válida");
+  await upsertMarketplaceOrder({
+    buyerUserId: user.id,
+    productSlug: product.slug,
+    productTitle: product.title,
+    sellerName: product.sellerName,
+    amount: product.amount,
+    currency: product.currency,
+    paymentMethod: "unknown",
+    status: "pending",
+    stripeCheckoutSessionId: sessionId,
+    stripePaymentIntentId: getString(session.payment_intent),
+  });
+  return { id: sessionId, url, productSlug: product.slug };
+}
+
+function paymentMethodFromStripe(object: StripeObject) {
+  const method = getString(object.payment_method_details?.type)
+    || getString(object.charges?.data?.[0]?.payment_method_details?.type)
+    || (Array.isArray(object.payment_method_types) && object.payment_method_types.length === 1 ? object.payment_method_types[0] : undefined);
+  return method === "pix" || method === "card" ? method : "unknown";
+}
+
+async function handleProductCheckoutCompleted(session: StripeObject) {
+  const userId = getUserId(session.metadata) || Number(String(session.client_reference_id || "").split(":")[0]);
+  const productSlug = getString(session.metadata?.product_slug);
+  const product = productSlug ? getDigitalProduct(productSlug) : undefined;
+  const sessionId = getString(session.id);
+  if (!Number.isSafeInteger(userId) || userId <= 0 || !product || !sessionId) return;
+  const status = session.payment_status === "paid" ? "paid" : "pending";
+  await upsertMarketplaceOrder({
+    buyerUserId: userId,
+    productSlug: product.slug,
+    productTitle: product.title,
+    sellerName: product.sellerName,
+    amount: Number(session.amount_total) || product.amount,
+    currency: getString(session.currency) || product.currency,
+    paymentMethod: paymentMethodFromStripe(session),
+    status,
+    stripeCheckoutSessionId: sessionId,
+    stripePaymentIntentId: getString(session.payment_intent),
+    paidAt: status === "paid" ? new Date() : null,
+  });
+}
+
 async function handleCheckoutCompleted(session: StripeObject) {
+  if (session.metadata?.kind === "digital_product") {
+    await handleProductCheckoutCompleted(session);
+    return;
+  }
   const userId = getUserId(session.metadata) || Number(session.client_reference_id);
   if (!Number.isSafeInteger(userId) || userId <= 0) return;
 
@@ -245,6 +325,13 @@ async function handlePaymentIntentEvent(paymentIntent: StripeObject, status: str
   const paymentIntentId = getString(paymentIntent.id);
   if (!paymentIntentId) return;
   await updatePaymentStatusByIntent(paymentIntentId, status, status === "succeeded" ? new Date() : null);
+  const paymentMethod = paymentMethodFromStripe(paymentIntent);
+  const marketplaceStatus = status === "succeeded" ? "paid" : status;
+  if (paymentMethod === "unknown") {
+    await updateMarketplaceOrderStatusByIntent(paymentIntentId, marketplaceStatus, status === "succeeded" ? new Date() : null);
+  } else {
+    await updateMarketplaceOrderStatusByIntent(paymentIntentId, marketplaceStatus, status === "succeeded" ? new Date() : null, paymentMethod);
+  }
 }
 
 export async function processStripeEvent(event: StripeEvent) {
