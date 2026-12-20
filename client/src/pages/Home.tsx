@@ -151,7 +151,7 @@ function ProductCard({ product }: { product: Product }) {
           <div className="eyebrow-row"><span>{product.category}</span>{product.badge && <b>{product.badge}</b>}</div>
           <h3>{product.title}</h3>
           <p className="creator">{product.creator}</p>
-          <div className="product-meta"><span><Sparkles size={13} /> Produto de exemplo</span><span>Checkout sandbox</span></div>
+          <div className="product-meta"><span><Sparkles size={13} /> Oferta em preparação</span><span>Compra protegida</span></div>
           <div className="price-row"><strong>{product.price}</strong><span className="card-action">Ver produto <ArrowRight size={15} /></span></div>
         </div>
       </Link>
@@ -239,7 +239,7 @@ function ProductCheckoutButton({ productSlug }: { productSlug: DigitalProductSlu
     blankWindow.current = window.open("about:blank", "_blank");
     checkout.mutate({ productSlug }, {
       onSuccess: ({ url }) => {
-        toast.success("Abrimos o checkout sandbox seguro da Stripe.");
+        toast.success("Abrimos o checkout seguro da Stripe.");
         if (blankWindow.current) blankWindow.current.location.href = url;
         else window.location.assign(url);
       },
@@ -250,7 +250,7 @@ function ProductCheckoutButton({ productSlug }: { productSlug: DigitalProductSlu
     });
   };
   return <Button className="primary-cta" onClick={startCheckout} disabled={checkout.isPending}>
-    {checkout.isPending ? "Preparando checkout..." : "Testar checkout sandbox"} <CreditCard size={17} />
+    {checkout.isPending ? "Preparando checkout..." : "Comprar quando disponível"} <CreditCard size={17} />
   </Button>;
 }
 
@@ -272,7 +272,7 @@ function ExploreSection() {
       <div className="category-tabs">{categories.map(({ label, icon: Icon }) => <button key={label} className={activeCategory === label ? "active" : ""} onClick={() => setActiveCategory(label)}><Icon size={16} />{label}</button>)}</div>
       <label className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar uma habilidade..." aria-label="Buscar produtos" /></label>
     </div>
-    <div className="catalog-disclosure"><Sparkles size={15} /><span><strong>Sandbox de pagamentos.</strong> O checkout de teste aceita cartão e Pix; não há entrega real de arquivo nesta fase.</span></div>
+      <div className="catalog-disclosure"><Sparkles size={15} /><span><strong>Lançamento em preparação.</strong> A compra será liberada junto com a área privada e a entrega real dos cursos.</span></div>
     <div className="product-grid">{filtered.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
     {filtered.length === 0 && <div className="empty-state"><Search size={28} /><p>Nenhum produto encontrado ainda.</p><Button variant="outline" onClick={() => { setQuery(""); setActiveCategory("Todos"); }}>Limpar busca</Button></div>}
   </section>;
@@ -312,15 +312,15 @@ function Home() {
 }
 
 export function Explore() {
-  return <div className="site-shell"><Header /><main className="inner-page"><div className="page-heading"><span className="section-kicker">Catálogo aberto</span><h1>Encontre seu<br /><em>próximo avanço.</em></h1><p>Produtos digitais práticos para aprender uma habilidade, resolver um problema ou começar algo novo. A vitrine atual é demonstrativa enquanto a operação de compra é finalizada.</p></div><ExploreSection /></main><SiteFooter /></div>;
+  return <div className="site-shell"><Header /><main className="inner-page"><div className="page-heading"><span className="section-kicker">Catálogo aberto</span><h1>Encontre seu<br /><em>próximo avanço.</em></h1><p>Produtos digitais práticos para aprender uma habilidade, resolver um problema ou começar algo novo. A primeira oferta está sendo preparada para o lançamento.</p></div><ExploreSection /></main><SiteFooter /></div>;
 }
 
 export function ProductDetails() {
   const [, params] = useRoute("/produto/:slug");
   const product = products.find((item) => item.slug === params?.slug);
-  if (!product) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><Search size={24} /></div><span className="section-kicker">Produto não encontrado</span><h1>Essa página não existe.</h1><p>Volte ao catálogo para escolher outro produto demonstrativo.</p><Link href="/explorar" className="text-link">Voltar ao catálogo <ArrowRight size={16} /></Link></div></main><SiteFooter /></div>;
+  if (!product) return <div className="site-shell"><Header /><main className="access-page"><div className="access-card"><div className="access-lock"><Search size={24} /></div><span className="section-kicker">Produto não encontrado</span><h1>Essa página não existe.</h1><p>Volte ao catálogo para escolher outro produto.</p><Link href="/explorar" className="text-link">Voltar ao catálogo <ArrowRight size={16} /></Link></div></main><SiteFooter /></div>;
   const Icon = product.icon;
-  return <div className="site-shell"><Header /><main className="product-detail-page"><Link href="/explorar" className="back-link"><ArrowRight size={15} className="back-arrow" /> Voltar ao catálogo</Link><div className="product-detail-grid"><div className={`product-detail-art ${product.color}`}><span className="detail-demo-badge"><Sparkles size={14} /> Curso demonstrativo</span><div className="detail-art-icon"><Icon size={76} strokeWidth={1.25} /></div></div><article className="product-detail-copy"><span className="section-kicker">{product.category} · {product.format}</span><h1>{product.title}</h1><p className="detail-creator">{product.creator}</p><p className="detail-description">{product.description}</p><div className="detail-price"><strong>{product.price}</strong><span>valor de teste</span></div><div className="detail-notice"><strong>Checkout sandbox disponível</strong><span>Use dados de teste da Stripe para validar cartão ou Pix. O webhook confirma o pedido, mas este curso demonstrativo não libera uma área de aluno real.</span></div><ProductCheckoutButton productSlug={product.slug as DigitalProductSlug} /><Link href="/vender" className="text-link">Quero publicar um curso real <ArrowRight size={16} /></Link></article></div><section className="course-preview"><div className="course-preview-heading"><div><span className="section-kicker">Aula em vídeo</span><h2>{product.videoTitle}</h2></div><span className="course-video-badge"><Video size={14} /> Prévia · 01</span></div><video className="course-video" controls preload="metadata" playsInline><source src={DEMO_VIDEO_URL} type="video/mp4" />Seu navegador não suporta vídeo HTML5.</video><p className="course-video-caption">Vídeo demonstrativo para mostrar a experiência de uma aula dentro do curso.</p></section><section className="included-card"><span className="section-kicker">O que este curso inclui</span><h2>Uma experiência clara do começo ao fim.</h2><div className="included-grid">{product.includes.map((item) => <div key={item}><Check size={17} /><span>{item}</span></div>)}</div></section></main><SiteFooter /></div>;
+  return <div className="site-shell"><Header /><main className="product-detail-page"><Link href="/explorar" className="back-link"><ArrowRight size={15} className="back-arrow" /> Voltar ao catálogo</Link><div className="product-detail-grid"><div className={`product-detail-art ${product.color}`}><span className="detail-demo-badge"><Sparkles size={14} /> Oferta em preparação</span><div className="detail-art-icon"><Icon size={76} strokeWidth={1.25} /></div></div><article className="product-detail-copy"><span className="section-kicker">{product.category} · {product.format}</span><h1>{product.title}</h1><p className="detail-creator">{product.creator}</p><p className="detail-description">{product.description}</p><div className="detail-price"><strong>{product.price}</strong><span>preço de lançamento</span></div><div className="detail-notice"><strong>Área privada em preparação</strong><span>A compra será liberada quando os vídeos reais e a área de aluno estiverem configurados. O acesso só será concedido após a confirmação do pagamento pelo webhook assinado da Stripe.</span></div><ProductCheckoutButton productSlug={product.slug as DigitalProductSlug} /><Link href="/vender" className="text-link">Quero publicar um curso real <ArrowRight size={16} /></Link></article></div><section className="course-preview"><div className="course-preview-heading"><div><span className="section-kicker">Aula em vídeo</span><h2>{product.videoTitle}</h2></div><span className="course-video-badge"><Video size={14} /> Prévia · 01</span></div><video className="course-video" controls preload="metadata" playsInline><source src={DEMO_VIDEO_URL} type="video/mp4" />Seu navegador não suporta vídeo HTML5.</video><p className="course-video-caption">Vídeo demonstrativo para mostrar a experiência de uma aula dentro do curso.</p></section><section className="included-card"><span className="section-kicker">O que este curso inclui</span><h2>Uma experiência clara do começo ao fim.</h2><div className="included-grid">{product.includes.map((item) => <div key={item}><Check size={17} /><span>{item}</span></div>)}</div></section></main><SiteFooter /></div>;
 }
 
 export function Sell() {
