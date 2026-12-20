@@ -18,7 +18,6 @@ async function startServer() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), accelerometer=(), gyroscope=()");
-    res.setHeader("X-Frame-Options", "DENY");
     const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
     if (process.env.NODE_ENV === "production" && (req.secure || forwardedProto === "https")) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
