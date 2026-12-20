@@ -322,7 +322,7 @@ export async function createProductCheckoutSession(req: Request, user: Authentic
   add("line_items[0][price_data][currency]", product.currency);
   add("line_items[0][price_data][unit_amount]", product.amount);
   add("line_items[0][price_data][product_data][name]", product.title);
-  add("line_items[0][price_data][product_data][description]", "Produto demonstrativo — checkout sandbox Vendedora");
+  add("line_items[0][price_data][product_data][description]", "Acesso ao curso Conteúdo que vende");
   add("line_items[0][quantity]", 1);
 
   const session = await stripePost("/checkout/sessions", form);
