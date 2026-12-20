@@ -107,19 +107,20 @@ function browserOrigin(req: Request) {
   return `${forwardedProto}://${host}`;
 }
 
-async function stripePost(path: string, form: URLSearchParams) {
+async function stripePost(path: string, form: URLSearchParams, idempotencyKey = crypto.randomUUID()) {
   const response = await fetch(`${STRIPE_API_URL}${path}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${getStripeSecretKey()}`,
       "Content-Type": "application/x-www-form-urlencoded",
+      "Idempotency-Key": idempotencyKey,
     },
     body: form.toString(),
   });
   const payload = await response.json() as StripeObject;
   if (!response.ok) {
-    const message = getString(payload?.error?.message) || "Stripe recusou a criação do checkout";
-    throw new Error(message);
+    console.error(`[Stripe] Checkout request failed (${response.status})`);
+    throw new Error("Não foi possível iniciar o checkout agora. Tente novamente.");
   }
   return payload;
 }

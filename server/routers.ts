@@ -6,16 +6,17 @@ import { z } from "zod";
 import { createProductCheckoutSession, createProCheckoutSession } from "./payments";
 import { createStripeConnectOnboarding, getStripeConnectStatus, refreshStripeConnectStatus } from "./payments";
 import { createCreatorLead, getMarketplaceDashboard, getPaymentHistory, getPremiumEntitlement } from "./db";
+import { DIGITAL_PRODUCTS } from "./products";
 
 const leadAttempts = new Map<string, { count: number; resetAt: number }>();
 const LEAD_WINDOW_MS = 15 * 60 * 1000;
 const LEAD_LIMIT = 5;
 
-function clientKey(req: { headers: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string } }) {
-  const forwarded = req.headers["x-forwarded-for"];
-  const forwardedValue = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  return (forwardedValue?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown").slice(0, 120);
+function clientKey(req: { ip?: string; socket?: { remoteAddress?: string } }) {
+  return (req.ip || req.socket?.remoteAddress || "unknown").slice(0, 120);
 }
+
+const productSlugSchema = z.enum(Object.keys(DIGITAL_PRODUCTS) as [keyof typeof DIGITAL_PRODUCTS, ...(keyof typeof DIGITAL_PRODUCTS)[]]);
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -51,7 +52,7 @@ export const appRouter = router({
 
   marketplace: router({
     createCheckout: protectedProcedure
-      .input(z.object({ productSlug: z.string().min(1).max(160) }))
+      .input(z.object({ productSlug: productSlugSchema }).strict())
       .mutation(({ ctx, input }) => createProductCheckoutSession(ctx.req, ctx.user, input.productSlug)),
     dashboard: protectedProcedure.query(({ ctx }) =>
       getMarketplaceDashboard(ctx.user.id, ctx.user.role === "admin")),
@@ -72,7 +73,7 @@ export const appRouter = router({
         email: z.string().trim().toLowerCase().email().max(320),
         category: z.string().trim().min(2).max(120),
         website: z.string().max(120).optional().default(""),
-      }))
+      }).strict())
       .mutation(async ({ ctx, input }) => {
         const now = Date.now();
         const key = clientKey(ctx.req);

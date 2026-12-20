@@ -12,14 +12,55 @@ import { stripeConnectRefreshHandler, stripeWebhookHandler } from "../payments";
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  app.disable("x-powered-by");
+
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), accelerometer=(), gyroscope=()");
+    res.setHeader("X-Frame-Options", "DENY");
+    const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+    if (process.env.NODE_ENV === "production" && (req.secure || forwardedProto === "https")) {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+    next();
+  });
+
+  // The app is same-origin. Reject browser requests that try to mutate it
+  // from another site; non-browser clients without Origin remain supported.
+  app.use("/api/trpc", (req, res, next) => {
+    if (req.method !== "POST") return next();
+    const origin = req.headers.origin;
+    const fetchSite = req.headers["sec-fetch-site"];
+    if (fetchSite === "cross-site") {
+      res.status(403).json({ error: "Origem não permitida" });
+      return;
+    }
+    if (origin) {
+      const forwardedProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+      const forwardedHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+      let sameOrigin = false;
+      try {
+        sameOrigin = new URL(origin).origin === `${forwardedProto}://${forwardedHost}`;
+      } catch {
+        sameOrigin = false;
+      }
+      if (!sameOrigin) {
+        res.status(403).json({ error: "Origem não permitida" });
+        return;
+      }
+    }
+    next();
+  });
+
   // Stripe signatures are calculated over the exact request bytes. This route
   // must stay ahead of express.json so webhook verification remains valid.
   app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "2mb" }), stripeWebhookHandler);
   // Stripe redirects here when a single-use Account Link expires or is reused.
   app.get("/api/stripe/connect/refresh", stripeConnectRefreshHandler);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // The MVP has no upload endpoint. Keep request bodies small by default.
+  app.use(express.json({ limit: "2mb", strict: true }));
+  app.use(express.urlencoded({ limit: "256kb", extended: false }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
