@@ -266,31 +266,31 @@ async function handleConnectedAccountUpdated(eventAccountId: string | undefined,
 export async function createProCheckoutSession(req: Request, user: AuthenticatedUser, interval: ProBillingInterval) {
   if (!user.email) throw new Error("Sua conta precisa ter um e-mail para iniciar a assinatura");
   const existingEntitlement = await getPremiumEntitlement(user.id);
-  if (existingEntitlement?.isActive) throw new Error("Sua conta já possui uma assinatura Vendedora Pro ativa");
+  if (existingEntitlement?.isActive) throw new Error("Sua conta já possui um plano Vendedora Pro ativo");
   const plan = getProPlan(interval);
   const origin = browserOrigin(req);
   const form = new URLSearchParams();
   const add = (key: string, value: string | number | boolean) => form.set(key, String(value));
 
-  add("mode", "subscription");
+  add("mode", "payment");
   add("success_url", `${origin}/pagamento?status=return&session_id={CHECKOUT_SESSION_ID}`);
   add("cancel_url", `${origin}/pagamento?status=cancelled`);
   add("customer_email", user.email);
   add("client_reference_id", String(user.id));
   add("allow_promotion_codes", true);
+  add("allowed_payment_method_types[0]", "card");
+  add("allowed_payment_method_types[1]", "pix");
+  add("payment_method_options[pix][expires_after_seconds]", 14400);
+  add("metadata[kind]", "pro_period");
   add("metadata[user_id]", String(user.id));
   add("metadata[customer_email]", user.email);
   add("metadata[customer_name]", user.name || "");
   add("metadata[plan_key]", plan.key);
-  add("subscription_data[metadata][user_id]", String(user.id));
-  add("subscription_data[metadata][customer_email]", user.email);
-  add("subscription_data[metadata][customer_name]", user.name || "");
-  add("subscription_data[metadata][plan_key]", plan.key);
+  add("metadata[duration_days]", plan.durationDays);
   add("line_items[0][price_data][currency]", plan.currency);
   add("line_items[0][price_data][unit_amount]", plan.amount);
-  add("line_items[0][price_data][recurring][interval]", plan.interval);
-  add("line_items[0][price_data][product_data][name]", "Vendedora Pro");
-  add("line_items[0][price_data][product_data][description]", "Recursos avançados para vender cursos, aulas e produtos digitais");
+  add("line_items[0][price_data][product_data][name]", plan.name);
+  add("line_items[0][price_data][product_data][description]", `Acesso Vendedora Pro por ${plan.durationDays} dias`);
   add("line_items[0][quantity]", 1);
 
   const session = await stripePost("/checkout/sessions", form);
@@ -387,6 +387,7 @@ async function handleCheckoutCompleted(session: StripeObject) {
   const status = session.payment_status === "paid" ? "paid" : "pending";
   const paidAt = status === "paid" ? new Date() : null;
   const planKey = getPlanKey(session.metadata);
+  const durationDays = Number(session.metadata?.duration_days);
 
   if (customerId) {
     await upsertStripeCustomer({
@@ -404,7 +405,7 @@ async function handleCheckoutCompleted(session: StripeObject) {
     amount: Number(session.amount_total) || 0,
     currency: getString(session.currency) || "brl",
     status,
-    itemName: "Vendedora Pro",
+    itemName: planKey === "annual" ? "Vendedora Pro — 365 dias" : "Vendedora Pro — 30 dias",
     paidAt,
   });
 
@@ -422,6 +423,23 @@ async function handleCheckoutCompleted(session: StripeObject) {
       status: status === "paid" ? "active" : "pending",
       isActive: status === "paid",
       stripeSubscriptionId: subscriptionId,
+    });
+  } else if (session.metadata?.kind === "pro_period" && status === "paid") {
+    const days = Number.isInteger(durationDays) && durationDays > 0 ? durationDays : planKey === "annual" ? 365 : 30;
+    await upsertPremiumEntitlement({
+      userId,
+      planKey: `vendora_pro_${planKey}`,
+      status: "active",
+      isActive: true,
+      currentPeriodEnd: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+    });
+  } else if (session.metadata?.kind === "pro_period") {
+    await upsertPremiumEntitlement({
+      userId,
+      planKey: `vendora_pro_${planKey}`,
+      status: "pending",
+      isActive: false,
+      currentPeriodEnd: null,
     });
   }
 }

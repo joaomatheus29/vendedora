@@ -5,8 +5,9 @@ export const VENDORA_PRO = {
     amount: 3990,
     currency: "brl",
     interval: "month" as const,
+    durationDays: 30,
     displayPrice: "R$ 39,90",
-    displayPeriod: "/ mês",
+    displayPeriod: "/ 30 dias",
   },
   annual: {
     key: "vendora_pro_annual",
@@ -14,8 +15,9 @@ export const VENDORA_PRO = {
     amount: 35880,
     currency: "brl",
     interval: "year" as const,
-    displayPrice: "R$ 29,90",
-    displayPeriod: "/ mês, cobrado anualmente",
+    durationDays: 365,
+    displayPrice: "R$ 358,80",
+    displayPeriod: "/ 365 dias",
   },
 } as const;
 

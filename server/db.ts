@@ -231,7 +231,12 @@ export async function getPremiumEntitlement(userId: number) {
     .from(premiumEntitlements)
     .where(eq(premiumEntitlements.userId, userId))
     .limit(1);
-  return result[0];
+  const entitlement = result[0];
+  if (!entitlement) return undefined;
+  if (entitlement.isActive && entitlement.currentPeriodEnd && entitlement.currentPeriodEnd.getTime() <= Date.now()) {
+    return { ...entitlement, isActive: false, status: "expired" };
+  }
+  return entitlement;
 }
 
 export async function getPaymentHistory(userId: number) {
