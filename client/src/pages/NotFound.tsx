@@ -1,4 +1,5 @@
-import { PageHeading, SiteLayout } from "@/components/SiteLayout";
+import { Search } from "lucide-react";
+import { Header, SiteFooter } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 import { Link } from "wouter";
@@ -22,13 +23,24 @@ export default function NotFound() {
   }, []);
 
   return (
-    <SiteLayout title="Página não encontrada">
-      <PageHeading title="Página não encontrada">
-        O endereço pode ter mudado ou não existir mais.
-      </PageHeading>
-      <Button asChild size="lg" className="mt-8">
-        <Link href="/">Ir para o início</Link>
-      </Button>
-    </SiteLayout>
+    <div className="site-shell">
+      <Header />
+      <main className="access-page">
+        <div className="access-card">
+          <div className="access-lock">
+            <Search size={24} />
+          </div>
+          <span className="section-kicker">Erro 404</span>
+          <h1>Página não encontrada.</h1>
+          <p>O endereço pode ter mudado ou não existir mais.</p>
+          <div className="access-actions">
+            <Button asChild className="primary-cta">
+              <Link href="/">Voltar ao início</Link>
+            </Button>
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

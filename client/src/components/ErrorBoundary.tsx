@@ -20,18 +20,19 @@ export default class ErrorBoundary extends Component<
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <main className="shell py-24">
-        <h1 className="text-3xl">Algo deu errado nesta página.</h1>
-        <p className="mt-4 text-muted-foreground">
-          Recarregue para tentar de novo.
-        </p>
-        <Button
-          size="lg"
-          className="mt-8"
-          onClick={() => window.location.reload()}
-        >
-          Recarregar
-        </Button>
+      <main className="access-page">
+        <div className="access-card">
+          <h1>Algo deu errado nesta página.</h1>
+          <p>Recarregue para tentar de novo.</p>
+          <div className="access-actions">
+            <Button
+              className="primary-cta"
+              onClick={() => window.location.reload()}
+            >
+              Recarregar
+            </Button>
+          </div>
+        </div>
       </main>
     );
   }

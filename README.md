@@ -14,7 +14,7 @@ A base veio do template web da Manus, que fornece login, armazenamento e variáv
 ## Variáveis
 
 - `DATABASE_URL`
-- `STRIPE_SECRET_KEY`: com chave de teste, a página do curso oferece uma compra simulada. Com chave de produção, a venda de cursos fica bloqueada e o plano Pro cobra de verdade.
+- `STRIPE_SECRET_KEY`: com chave de teste, o botão de compra dos cursos abre um checkout de teste. Com chave de produção, a venda de cursos fica bloqueada e o plano Pro cobra de verdade.
 - `STRIPE_WEBHOOK_SECRET`
 - `MANUS_*`: fornecidas pela plataforma.
 
@@ -33,6 +33,6 @@ Endereço: `/api/stripe/webhook`. Eventos usados:
 - `shared/products.ts`: cursos, categorias e preços. Cliente e servidor leem daqui.
 - `server/payments/`: `checkout` cria cobranças, `connect` cuida da conta do vendedor, `webhook` confirma pagamentos e `stripe` faz as chamadas à API.
 - `client/src/pages/`: uma página por rota.
-- `client/src/index.css`: cores, fonte e estilos base.
+- `client/src/index.css`, `premium.css` e `access.css`: cores, fonte e estilos.
 
 Mais detalhes em [architecture.md](architecture.md) e [requirements.md](requirements.md).

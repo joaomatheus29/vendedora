@@ -1,46 +1,31 @@
+import { Link } from "wouter";
+import { ArrowRight, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
-import { useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Link } from "wouter";
 
-const NAV_LINKS = [
-  { href: "/explorar", label: "Catálogo" },
-  { href: "/vender", label: "Quero vender" },
-  { href: "/premium", label: "Plano Pro" },
-];
-
-const FOOTER_LINKS = [
-  { href: "/sobre", label: "Sobre" },
-  { href: "/ajuda", label: "Ajuda" },
-  { href: "/termos", label: "Termos" },
-  { href: "/privacidade", label: "Privacidade" },
-  { href: "/reembolso", label: "Reembolso" },
-];
-
-function AccountMenu() {
+function AccountActions() {
   const { isAuthenticated, loading, logout } = useAuth();
-
   if (loading) return null;
-  if (!isAuthenticated) {
+  if (!isAuthenticated)
     return (
-      <button
-        type="button"
-        className="font-semibold hover:text-primary"
+      <Button
+        variant="ghost"
+        className="login-button"
         onClick={() => startLogin()}
       >
         Entrar
-      </button>
+      </Button>
     );
-  }
   return (
     <>
-      <Link href="/painel" className="font-semibold hover:text-primary">
+      <Link href="/painel" className="login-button account-link">
         Meu painel
       </Link>
-      <button
-        type="button"
-        className="text-muted-foreground hover:text-primary"
+      <Button
+        variant="ghost"
+        className="login-button"
         onClick={() =>
           logout().catch(() =>
             toast.error("Não foi possível sair. Tente de novo.")
@@ -48,101 +33,82 @@ function AccountMenu() {
         }
       >
         Sair
-      </button>
+      </Button>
     </>
   );
 }
 
-function Header() {
+export function Header() {
   return (
-    <header className="border-b">
-      <div className="shell flex flex-wrap items-center gap-x-4 py-4 md:gap-x-10">
-        <Link
-          href="/"
-          className="text-2xl font-extrabold tracking-tight text-primary"
-        >
+    <header className="site-header">
+      <div className="header-inner">
+        <Link href="/" className="brand" aria-label="Vendedora início">
+          <span className="brand-mark">
+            <Star size={14} fill="currentColor" />
+          </span>
           vendedora
         </Link>
-        <nav
-          aria-label="Principal"
-          className="order-last flex w-full gap-6 pt-3 text-[0.9375rem] md:order-none md:w-auto md:pt-0"
-        >
-          {NAV_LINKS.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className={active =>
-                active
-                  ? "underline decoration-primary decoration-2 underline-offset-8"
-                  : "hover:text-primary"
-              }
-            >
-              {label}
-            </Link>
-          ))}
+        <nav className="desktop-nav" aria-label="Navegação principal">
+          <Link href="/explorar">Explorar</Link>
+          <a href="/#como-funciona">Como funciona</a>
+          <Link href="/vender">Para criadores</Link>
+          <Link href="/premium" className="premium-nav">
+            Premium
+          </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-4 text-[0.9375rem]">
-          <AccountMenu />
+        <div className="header-actions">
+          <AccountActions />
+          <Link href="/vender">
+            <Button className="header-cta">
+              Quero vender <ArrowRight size={16} />
+            </Button>
+          </Link>
         </div>
       </div>
     </header>
   );
 }
 
-function Footer() {
+export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t">
-      <div className="shell flex flex-col gap-4 py-8 text-sm text-muted-foreground md:flex-row md:items-center">
-        <nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-2">
-          {FOOTER_LINKS.map(({ href, label }) => (
-            <Link key={href} href={href} className="hover:text-primary">
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <p className="md:ml-auto">
-          © 2026 Vendedora. Produzido por João Matheus.
+    <footer className="site-footer">
+      <div className="footer-brand">
+        <Link href="/" className="brand">
+          <span className="brand-mark">
+            <Star size={14} fill="currentColor" />
+          </span>
+          vendedora
+        </Link>
+        <p>
+          Conhecimento que encontra
+          <br />a pessoa certa.
         </p>
       </div>
-    </footer>
-  );
-}
-
-export function SiteLayout({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  useEffect(() => {
-    document.title = `${title} | Vendedora`;
-  }, [title]);
-
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="shell flex-1 pt-10 md:pt-14">{children}</main>
-      <Footer />
-    </div>
-  );
-}
-
-export function PageHeading({
-  title,
-  children,
-}: {
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="max-w-2xl">
-      <h1 className="text-3xl md:text-4xl">{title}</h1>
-      {children && (
-        <div className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          {children}
+      <div className="footer-links">
+        <div>
+          <strong>Descobrir</strong>
+          <a href="/#explorar">Produtos</a>
+          <a href="/#como-funciona">Como funciona</a>
+          <Link href="/premium">Plano Pro</Link>
         </div>
-      )}
-    </div>
+        <div>
+          <strong>Criar</strong>
+          <Link href="/vender">Venda na Vendedora</Link>
+          <Link href="/ajuda">Central de ajuda</Link>
+        </div>
+        <div>
+          <strong>Vendedora</strong>
+          <Link href="/sobre">Sobre nós</Link>
+          <Link href="/termos">Termos</Link>
+          <Link href="/privacidade">Privacidade</Link>
+          <Link href="/reembolso">Reembolso</Link>
+        </div>
+      </div>
+      <div className="footer-bottom">
+        <span>© 2026 Vendedora</span>
+        <span>Produzido por João Matheus</span>
+        <span>Feito para quem faz acontecer.</span>
+      </div>
+    </footer>
   );
 }

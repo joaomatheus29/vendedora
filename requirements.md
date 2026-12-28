@@ -14,24 +14,25 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Home com proposta clara e CTAs para explorar e vender.
 - Explorar com categorias, busca local e cards de produtos de demonstração.
 - Cada card abre uma página estável `/produto/:slug` com título, criador, formato, descrição, conteúdo incluído e CTA honesto.
-- Os quatro itens atuais são cursos de exemplo, identificados como amostra.
+- Os quatro itens atuais são cursos demonstrativos curtos, cada um com uma prévia de aula em vídeo e controles responsivos; o vídeo é apenas mídia de demonstração e não representa entrega privada.
 - Catálogo, métricas, avaliações e preços demonstrativos são identificados como amostra; não há prova social inventada apresentada como real.
 - Favoritos funcionam no navegador e permanecem salvos em `localStorage` por produto.
 - Seção de confiança e explicação do modelo com links funcionais.
 - Página de captação para vendedores interessados, com lead persistido em `creator_leads`, validação, honeypot e limite simples contra abuso.
-- Página do plano Pro com os dois períodos e a separação entre o que já funciona e o que está em desenvolvimento.
-- Plano Pro de 30 dias por R$ 39,90 ou 365 dias por R$ 358,80, em pagamento único e sem renovação.
-- Painel do criador com dados reais: validade do plano, situação da conta Stripe e produtos. Sem métricas de exemplo.
+- Página Premium com comparação entre plano Essencial e Vendedora Pro.
+- Plano anual mostra o equivalente mensal e o total de R$ 358,80 cobrados uma vez por ano.
+- Painel demonstrativo do criador com métricas, produtos e próximos passos, claramente identificado como demonstração.
+- Faixa Premium removida da home para manter a descoberta inicial limpa.
 - Painel Premium protegido: visitantes precisam autenticar-se antes de visualizar dados do criador.
-- Plano Pro pago pelo checkout Stripe com cartão, Pix e cupons promocionais.
+- Assinatura Vendedora Pro com checkout Stripe em modo de teste, cobrança mensal ou anual e cupons promocionais.
 - Acesso ao painel condicionado ao entitlement Premium persistido após webhook Stripe verificado.
 - Retorno de checkout separado em confirmação pendente e cancelamento, sem liberar acesso pela URL.
 - Histórico autenticado de pagamentos com data, valor e status.
-- Compra simulada dos cursos em BRL, com cartão e Pix, disponível só com chave de teste da Stripe.
+- Checkout sandbox de compra única em BRL para os produtos demonstrativos, com cartão e Pix habilitados pela Stripe.
 - Pedidos de marketplace persistidos separadamente da assinatura Pro, com método, valor, produto e status `pending`, `paid` ou `failed`.
 - Retorno do checkout de produto mostrando confirmação pendente; nenhum pedido é considerado pago pela URL do navegador.
 - Dashboard financeiro sandbox em `/financeiro`, com totais, pedidos recentes e identificação do método Pix/cartão; administradores visualizam os pedidos da plataforma e demais usuários visualizam seus próprios testes.
-- Webhook Stripe assinado e idempotente; os eventos tratados estão no README.
+- Webhook Stripe assinado e idempotente atualizando pedidos por `checkout.session.completed`, `payment_intent.succeeded` e `payment_intent.payment_failed`.
 - Onboarding Stripe Connect Express em sandbox iniciado somente por usuário autenticado, com conta brasileira criada/reutilizada, Account Link de uso único e refresh autenticado.
 - Painel financeiro com status persistido de `details_submitted`, `charges_enabled` e `payouts_enabled`, sincronizável por consulta Stripe e evento `account.updated`.
 - A Vendedora não armazena chave Pix, dados bancários ou URLs de Account Link; no sandbox não há dinheiro real, e payouts/repasses reais continuam desabilitados.
@@ -53,13 +54,14 @@ Validar se compradores querem descobrir produtos digitais e se criadores querem 
 - Um visitante entende em poucos segundos que a Vendedora conecta criadores e compradores.
 - Um comprador consegue explorar categorias e filtrar a vitrine localmente.
 - Um comprador consegue abrir detalhes de qualquer produto demonstrativo e entende que a compra ainda não está ativa.
+- Um comprador consegue assistir à prévia em vídeo de cada curso demonstrativo em desktop e mobile.
 - Favoritar um produto altera o estado visual e sobrevive a um refresh no mesmo navegador.
 - Um criador encontra um caminho claro para demonstrar interesse e o cadastro só confirma sucesso quando a gravação é aceita pelo servidor.
 - Os links de navegação e rodapé não usam destinos vazios ou âncoras quebradas em páginas internas.
 - A experiência funciona em mobile e desktop.
 - A aplicação compila sem erros TypeScript.
 - As rotas públicas declaradas retornam conteúdo; `/404` permanece reservado para não encontrado.
-- A rota `/premium` apresenta o plano Pro e `/painel` mostra a conta do criador.
+- As rotas `/premium` e `/painel` apresentam a proposta de assinatura e o painel do criador.
 - O checkout é criado no servidor e inclui a identidade do usuário, e o endpoint `/api/stripe/webhook` verifica a assinatura usando o corpo bruto.
 - Eventos Stripe redeliveridos não duplicam pagamentos ou concessões de acesso.
 - A rota `/pagamentos` mostra o histórico apenas para usuários autenticados.

@@ -20,12 +20,34 @@ Vendedora é um marketplace brasileiro de produtos digitais e aulas. Esta primei
 - O status é consultado sob demanda após o retorno do onboarding e pode ser atualizado por `account.updated`. A rota `GET /api/stripe/connect/refresh` autentica o usuário antes de recriar o link expirado ou reutilizado.
 - Próxima fase: sellers reais, produtos persistidos, comissão, split de pagamento, payouts/repasses live e reviews; upload privado e área do aluno.
 
-## Direção visual
+## Direções avaliadas
 
-O catálogo é a página inicial. Cada curso tem uma capa feita só de tipografia, numa cor fixa por categoria, e o resto da interface é branco com texto escuro para as capas aparecerem.
+- Editorial marketplace (0,04): cards como catálogo de revista, alto contraste e navegação por curadoria.
+- Digital utility (0,07): interface clara de produto SaaS, foco em busca, filtros e ação rápida.
+- Creator studio (0,03): visual escuro e vibrante, inspirado em ferramentas de criadores.
 
-- Fonte: Archivo. As capas usam a versão condensada em peso 800.
-- Cor de ação: vermelho `#c2371b`, uma versão mais escura do coral original, com contraste suficiente para texto.
-- Cores das capas: definidas como `--color-cover-*` em `client/src/index.css`. Uma categoria nova pede uma cor nova.
-- Sem ícones decorativos, etiquetas em caixa alta, sombras ou cartões. Separação por espaço e linha fina.
-- Texto direto, dizendo o que funciona hoje. Recurso que ainda não existe aparece como "em desenvolvimento".
+### Escolha: Editorial marketplace
+
+**Movimento:** editorial contemporâneo com acabamento de produto digital premium.
+
+**Princípios:** curadoria antes de volume; hierarquia tipográfica forte; confiança em cada detalhe; descoberta com baixa fricção.
+
+**Cores:** fundo marfim e azul-marinho passam estabilidade; coral vivo é a assinatura de ação e calor humano; amarelo suave marca descoberta sem poluir a interface.
+
+**Layout:** navegação em faixas horizontais e seções assimétricas; o hero usa uma coluna editorial e um painel de estatísticas/benefícios, evitando uma landing page centralizada e genérica.
+
+**Elementos de assinatura:** selo coral com estrela, linhas finas de catálogo e cartões com pequenos marcadores de formato.
+
+**Interação:** filtros, favoritos e botões respondem com feedback imediato; os CTAs levam a caminhos claros para explorar, vender ou entender o estado real da plataforma.
+
+**Animação:** entradas suaves de 200–350ms, hover com deslocamento mínimo e mudança de sombra; sem movimento contínuo que distraia da oferta.
+
+**Tipografia:** Manrope para títulos e texto, com pesos 500–800; labels curtas em caixa alta e tracking discreto.
+
+**Essência:** um lugar confiável para encontrar conhecimento útil e para transformar experiência em produto. Personalidade: direto, acolhedor, criterioso.
+
+**Voz:** headlines objetivas e microcopy que reduz ansiedade. Exemplos: “Aprenda algo que muda sua próxima semana.” e “Publique o que você sabe. A gente ajuda a encontrar quem precisa.”
+
+**Wordmark:** “vendedora” em minúsculas, com o ponto do “i” inexistente substituído por uma pequena estrela coral sobre a marca em aplicações futuras.
+
+**Cor proprietária:** coral “Sinal” `#F06449`.

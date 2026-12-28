@@ -46,7 +46,7 @@ export const PRODUCTS = [
     category: "Marketing",
     format: "4 aulas",
     description:
-      "Um roteiro para transformar uma ideia em conteúdo claro e pronto para apresentar a clientes.",
+      "Um roteiro prático para transformar uma ideia em conteúdo claro, útil e pronto para apresentar a clientes.",
     includes: [
       "4 aulas curtas",
       "Roteiro de planejamento",
@@ -62,7 +62,7 @@ export const PRODUCTS = [
     category: "Negócios",
     format: "3 aulas",
     description:
-      "Modelos e aulas para montar propostas que o cliente entende e consegue comparar.",
+      "Um curso direto para montar propostas freelance mais claras, profissionais e fáceis de apresentar.",
     includes: ["3 aulas curtas", "Modelos de escopo", "Guia de apresentação"],
     amount: 2900,
     currency: "brl",
@@ -74,7 +74,7 @@ export const PRODUCTS = [
     category: "Tecnologia",
     format: "6 aulas",
     description:
-      "Como usar inteligência artificial em tarefas comuns do trabalho, sem jargão técnico.",
+      "Aulas diretas para usar inteligência artificial em tarefas comuns sem depender de jargão técnico.",
     includes: ["6 aulas práticas", "Exemplos de prompts", "Material de apoio"],
     amount: 7900,
     currency: "brl",
@@ -86,7 +86,7 @@ export const PRODUCTS = [
     category: "Carreira",
     format: "4 aulas",
     description:
-      "Frases e exercícios para participar de reuniões em inglês com mais segurança.",
+      "Um curso leve para participar de reuniões em inglês com mais segurança e objetividade.",
     includes: [
       "4 aulas curtas",
       "Material de revisão",
@@ -96,6 +96,8 @@ export const PRODUCTS = [
     currency: "brl",
   },
 ] as const satisfies readonly Product[];
+
+export type CatalogProduct = (typeof PRODUCTS)[number];
 
 export type ProductSlug = (typeof PRODUCTS)[number]["slug"];
 

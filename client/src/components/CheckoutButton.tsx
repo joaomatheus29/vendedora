@@ -1,3 +1,4 @@
+import { ArrowRight, CreditCard } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { startLogin } from "@/const";
@@ -14,12 +15,14 @@ const redirectToCheckout = {
 };
 
 type CheckoutButtonProps = {
+  className: string;
   pending: boolean;
   onCheckout: () => void;
   children: ReactNode;
 };
 
 function CheckoutButton({
+  className,
   pending,
   onCheckout,
   children,
@@ -27,27 +30,30 @@ function CheckoutButton({
   const { isAuthenticated, loading } = useAuth();
   return (
     <Button
-      size="lg"
+      className={className}
       disabled={loading || pending}
       onClick={() => (isAuthenticated ? onCheckout() : startLogin())}
     >
-      {pending ? "Abrindo pagamento…" : children}
+      {pending ? "Preparando checkout..." : children}
     </Button>
   );
 }
 
 export function ProCheckoutButton({
   interval,
+  className = "",
 }: {
   interval: ProBillingInterval;
+  className?: string;
 }) {
   const checkout = trpc.payments.createCheckout.useMutation(redirectToCheckout);
   return (
     <CheckoutButton
+      className={className}
       pending={checkout.isPending}
       onCheckout={() => checkout.mutate({ billingInterval: interval })}
     >
-      Pagar com cartão ou Pix
+      Pagar com cartão ou Pix <ArrowRight size={16} />
     </CheckoutButton>
   );
 }
@@ -57,10 +63,11 @@ export function ProductCheckoutButton({ slug }: { slug: ProductSlug }) {
     trpc.marketplace.createCheckout.useMutation(redirectToCheckout);
   return (
     <CheckoutButton
+      className="primary-cta"
       pending={checkout.isPending}
       onCheckout={() => checkout.mutate({ productSlug: slug })}
     >
-      Simular compra
+      Comprar quando disponível <CreditCard size={17} />
     </CheckoutButton>
   );
 }
