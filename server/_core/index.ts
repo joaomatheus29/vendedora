@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
+import { publicOrigin, registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -13,6 +13,10 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
   app.disable("x-powered-by");
+  // O app só recebe tráfego pelo proxy da plataforma, com número de saltos desconhecido.
+  // Sem isto req.ip é o do proxy, e o limite de cadastros vale para todos os visitantes juntos.
+  // O IP pode ser forjado pelo cliente: não usar para autorização.
+  app.set("trust proxy", true);
 
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -29,25 +33,10 @@ async function startServer() {
   // from another site; non-browser clients without Origin remain supported.
   app.use("/api/trpc", (req, res, next) => {
     if (req.method !== "POST") return next();
-    const origin = req.headers.origin;
-    const fetchSite = req.headers["sec-fetch-site"];
-    if (fetchSite === "cross-site") {
+    const { origin } = req.headers;
+    if (req.headers["sec-fetch-site"] === "cross-site" || (origin && origin !== publicOrigin(req))) {
       res.status(403).json({ error: "Origem não permitida" });
       return;
-    }
-    if (origin) {
-      const forwardedProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
-      const forwardedHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
-      let sameOrigin = false;
-      try {
-        sameOrigin = new URL(origin).origin === `${forwardedProto}://${forwardedHost}`;
-      } catch {
-        sameOrigin = false;
-      }
-      if (!sameOrigin) {
-        res.status(403).json({ error: "Origem não permitida" });
-        return;
-      }
     }
     next();
   });
