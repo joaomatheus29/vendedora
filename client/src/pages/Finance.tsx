@@ -223,6 +223,10 @@ export default function Finance() {
           </div>
           {dashboard.isLoading ? (
             <div className="payments-empty">Carregando pedidos...</div>
+          ) : dashboard.isError ? (
+            <div className="payments-empty">
+              Não foi possível carregar os pedidos. Recarregue a página.
+            </div>
           ) : dashboard.data?.orders.length ? (
             <div className="payment-list">
               {dashboard.data.orders.map(order => (

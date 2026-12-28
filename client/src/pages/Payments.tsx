@@ -70,6 +70,10 @@ export default function Payments() {
           </div>
           {history.isLoading ? (
             <div className="payments-empty">Carregando seu histórico...</div>
+          ) : history.isError ? (
+            <div className="payments-empty">
+              Não foi possível carregar seu histórico. Recarregue a página.
+            </div>
           ) : history.data?.length ? (
             <div className="payment-list">
               {history.data.map(payment => (

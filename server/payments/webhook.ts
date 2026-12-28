@@ -80,6 +80,7 @@ async function grantProPeriod(
     planKey: plan.key,
     status: "active",
     isActive: true,
+    stripeSubscriptionId: null,
     currentPeriodEnd: new Date(paidAt.getTime() + plan.durationDays * DAY_MS),
   });
 }
@@ -189,15 +190,12 @@ async function handlePaymentIntent(
   const paidAt = status === "paid" ? eventDate : null;
 
   await updatePaymentStatusByIntent(intentId, status, paidAt);
-  const method = paymentMethod(intent);
-  if (method)
-    await updateMarketplaceOrderStatusByIntent(
-      intentId,
-      status,
-      paidAt,
-      method
-    );
-  else await updateMarketplaceOrderStatusByIntent(intentId, status, paidAt);
+  await updateMarketplaceOrderStatusByIntent(
+    intentId,
+    status,
+    paidAt,
+    paymentMethod(intent)
+  );
 
   const userId = toUserId(intent.metadata?.user_id);
   if (paidAt && userId && intent.metadata?.kind === "pro_period") {

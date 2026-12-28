@@ -87,10 +87,7 @@ export async function getStripeConnectStatus(userId: number) {
   };
 }
 
-export async function createStripeConnectOnboarding(
-  req: Request,
-  user: User
-) {
+export async function createStripeConnectOnboarding(req: Request, user: User) {
   const origin = siteOrigin(req);
   const existing = await getStripeConnectedAccount(user.id);
   const account = existing

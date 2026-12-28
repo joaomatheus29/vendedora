@@ -63,6 +63,13 @@ export default function Dashboard() {
         copy="Estamos verificando o entitlement salvo da sua assinatura."
       />
     );
+  if (entitlement.isError)
+    return (
+      <AccessState
+        title="Não conseguimos confirmar seu plano."
+        copy="Sua assinatura não foi alterada. Recarregue a página em instantes."
+      />
+    );
   if (!entitlement.data?.isActive)
     return (
       <div className="site-shell">

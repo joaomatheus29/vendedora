@@ -2,10 +2,21 @@ import express from "express";
 import { SignJWT } from "jose";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { COOKIE_NAME } from "../shared/const";
 
-const db = vi.hoisted(() => ({ upsertUser: vi.fn(), getUserByOpenId: vi.fn() }));
+const db = vi.hoisted(() => ({
+  upsertUser: vi.fn(),
+  getUserByOpenId: vi.fn(),
+}));
 vi.mock("./db", () => db);
 
 import { registerOAuthRoutes } from "./_core/oauth";
@@ -35,7 +46,10 @@ const get = (path: string, cookie = "") =>
   realFetch(origin + path, { redirect: "manual", headers: { cookie } });
 
 async function finishLogin(cookieState = "s1") {
-  return get("/api/auth/google/callback?code=c&state=s1", `__Host-oauth_state=${cookieState}`);
+  return get(
+    "/api/auth/google/callback?code=c&state=s1",
+    `__Host-oauth_state=${cookieState}`
+  );
 }
 
 const requestWith = (token: string) =>
@@ -69,7 +83,9 @@ describe("login com Google", () => {
     const response = await get("/api/auth/google");
     const url = new URL(response.headers.get("location")!);
     expect(url.origin).toBe("https://accounts.google.com");
-    expect(url.searchParams.get("redirect_uri")).toBe(`${origin}/api/auth/google/callback`);
+    expect(url.searchParams.get("redirect_uri")).toBe(
+      `${origin}/api/auth/google/callback`
+    );
     expect(response.headers.get("set-cookie")).toContain(
       `__Host-oauth_state=${url.searchParams.get("state")}`
     );
@@ -80,11 +96,17 @@ describe("login com Google", () => {
     const response = await finishLogin();
     expect(response.headers.get("location")).toBe("/");
     expect(db.upsertUser).toHaveBeenCalledWith(
-      expect.objectContaining({ openId: "google:123", name: "Ana", email: "ana@example.com" })
+      expect.objectContaining({
+        openId: "google:123",
+        name: "Ana",
+        email: "ana@example.com",
+      })
     );
     expect(db.upsertUser.mock.calls[0][0]).not.toHaveProperty("role");
 
-    const token = response.headers.get("set-cookie")!.match(new RegExp(`${COOKIE_NAME}=([^;]+)`))![1];
+    const token = response.headers
+      .get("set-cookie")!
+      .match(new RegExp(`${COOKIE_NAME}=([^;]+)`))![1];
     db.getUserByOpenId.mockResolvedValue({ id: 7 });
     expect(await getSessionUser(requestWith(token))).toEqual({ id: 7 });
     expect(db.getUserByOpenId).toHaveBeenCalledWith("google:123");
@@ -93,11 +115,16 @@ describe("login com Google", () => {
   it.each([
     [true, "admin"],
     [false, undefined],
-  ])("só dá acesso de administrador com e-mail verificado (%s)", async (verified, role) => {
-    google.mockResolvedValue(await idToken({ email: "Dona@example.com", email_verified: verified }));
-    await finishLogin();
-    expect(db.upsertUser.mock.calls[0][0].role).toBe(role);
-  });
+  ])(
+    "só dá acesso de administrador com e-mail verificado (%s)",
+    async (verified, role) => {
+      google.mockResolvedValue(
+        await idToken({ email: "Dona@example.com", email_verified: verified })
+      );
+      await finishLogin();
+      expect(db.upsertUser.mock.calls[0][0].role).toBe(role);
+    }
+  );
 
   it("recusa um retorno que não começou neste navegador", async () => {
     const response = await finishLogin("outro");
@@ -114,7 +141,9 @@ describe("login com Google", () => {
 
   it("avisa quando a pessoa cancela", async () => {
     const response = await get("/api/auth/google/callback?error=access_denied");
-    expect(response.headers.get("location")).toBe("/?login_error=access_denied");
+    expect(response.headers.get("location")).toBe(
+      "/?login_error=access_denied"
+    );
   });
 
   it("não aceita sessão assinada com outra chave nem chave curta", async () => {

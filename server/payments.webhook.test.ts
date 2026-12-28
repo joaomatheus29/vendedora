@@ -47,6 +47,7 @@ const grant = {
   planKey: "vendora_pro_monthly",
   status: "active",
   isActive: true,
+  stripeSubscriptionId: null,
   currentPeriodEnd: new Date((PAID_AT + 30 * 86_400) * 1000),
 };
 const send = (type: string, object: object) =>

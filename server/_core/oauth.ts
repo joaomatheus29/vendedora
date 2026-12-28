@@ -18,7 +18,9 @@ const STATE_MAX_AGE_MS = 30 * 60 * 1000;
 // A hospedagem entrega o endereço público em X-Forwarded-Host ou Host.
 // Só o acesso local direto usa HTTP.
 export function publicOrigin(req: Request): string {
-  const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? "").split(",")[0].trim();
+  const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? "")
+    .split(",")[0]
+    .trim();
   return `${/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http" : "https"}://${host}`;
 }
 
@@ -36,7 +38,9 @@ async function fetchGoogleProfile(code: string, redirectUri: string) {
   });
   const body = await response.json().catch(() => null);
   if (!response.ok)
-    throw new Error(`Google recusou o código (${response.status} ${body?.error ?? ""})`);
+    throw new Error(
+      `Google recusou o código (${response.status} ${body?.error ?? ""})`
+    );
 
   // O token vem direto do Google por HTTPS, o que dispensa conferir a assinatura.
   const claims = decodeJwt(body.id_token);
@@ -57,7 +61,11 @@ async function fetchGoogleProfile(code: string, redirectUri: string) {
   };
 }
 
-function loginFailed(res: Response, reason: "access_denied" | "server_error", error?: unknown) {
+function loginFailed(
+  res: Response,
+  reason: "access_denied" | "server_error",
+  error?: unknown
+) {
   if (error) console.error("[Auth] Falha no login:", error);
   res.redirect(`/?login_error=${reason}`);
 }
@@ -75,7 +83,10 @@ export function registerOAuthRoutes(app: Express) {
         prompt: "select_account",
         state,
       }).toString();
-      res.cookie(STATE_COOKIE, state, { ...COOKIE_OPTIONS, maxAge: STATE_MAX_AGE_MS });
+      res.cookie(STATE_COOKIE, state, {
+        ...COOKIE_OPTIONS,
+        maxAge: STATE_MAX_AGE_MS,
+      });
       res.redirect(url.toString());
     } catch (error) {
       loginFailed(res, "server_error", error);
@@ -93,15 +104,23 @@ export function registerOAuthRoutes(app: Express) {
       return loginFailed(res, "server_error");
 
     try {
-      const profile = await fetchGoogleProfile(code, publicOrigin(req) + CALLBACK_PATH);
+      const profile = await fetchGoogleProfile(
+        code,
+        publicOrigin(req) + CALLBACK_PATH
+      );
       await upsertUser({
         ...profile,
         loginMethod: "google",
         lastSignedIn: new Date(),
-        ...(profile.email && profile.email === ENV.adminEmail ? { role: "admin" as const } : {}),
+        ...(profile.email && profile.email === ENV.adminEmail
+          ? { role: "admin" as const }
+          : {}),
       });
       const token = await createSessionToken(profile.openId);
-      res.cookie(COOKIE_NAME, token, { ...COOKIE_OPTIONS, maxAge: ONE_YEAR_MS });
+      res.cookie(COOKIE_NAME, token, {
+        ...COOKIE_OPTIONS,
+        maxAge: ONE_YEAR_MS,
+      });
       res.redirect("/");
     } catch (error) {
       loginFailed(res, "server_error", error);

@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import type { Request } from "express";
 import {
   PRO_PLANS,
@@ -27,7 +28,10 @@ type CheckoutInput = {
 
 async function createCheckoutSession(input: CheckoutInput) {
   if (!input.user.email)
-    throw new Error("Sua conta precisa ter um e-mail para iniciar o pagamento");
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Sua conta precisa ter um e-mail para iniciar o pagamento",
+    });
 
   const params: Record<string, string | number | boolean> = {
     mode: "payment",
@@ -72,7 +76,10 @@ export async function createProCheckoutSession(
 ) {
   const entitlement = await getPremiumEntitlement(user.id);
   if (entitlement?.isActive)
-    throw new Error("Sua conta já possui um plano Vendedora Pro ativo");
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "Sua conta já possui um plano Vendedora Pro ativo",
+    });
 
   const plan = PRO_PLANS[interval];
   const origin = siteOrigin(req);
@@ -101,9 +108,17 @@ export async function createProductCheckoutSession(
   productSlug: string
 ) {
   const product = findProduct(productSlug);
-  if (!product) throw new Error("Produto não encontrado");
+  if (!product)
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Produto não encontrado",
+    });
   // Ainda não existe entrega dos cursos. Remover quando a área do aluno estiver no ar.
-  if (!isStripeTestMode()) throw new Error("Este curso ainda não está à venda");
+  if (!isStripeTestMode())
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Este curso ainda não está à venda",
+    });
 
   const origin = siteOrigin(req);
   const session = await createCheckoutSession({

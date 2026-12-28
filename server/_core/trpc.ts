@@ -1,10 +1,19 @@
-import { UNAUTHED_ERR_MSG } from '@shared/const';
+import { UNAUTHED_ERR_MSG } from "@shared/const";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  isDev: false,
+  // Um erro inesperado pode trazer SQL e dados na mensagem: ela fica só no log.
+  errorFormatter: ({ shape }) =>
+    shape.data.code === "INTERNAL_SERVER_ERROR"
+      ? {
+          ...shape,
+          message: "Algo deu errado do nosso lado. Tente de novo em instantes.",
+        }
+      : shape,
 });
 
 export const router = t.router;

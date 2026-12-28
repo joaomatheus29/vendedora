@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { TRPCError } from "@trpc/server";
 import type { Request } from "express";
 import { publicOrigin } from "../_core/oauth";
 
@@ -51,6 +52,7 @@ export async function stripeRequest(
     method,
     headers,
     body,
+    signal: AbortSignal.timeout(20_000),
   });
   const payload = (await response
     .json()
@@ -59,7 +61,7 @@ export async function stripeRequest(
     console.error(
       `[Stripe] ${method} ${path.split("/")[1]} falhou (${response.status})`
     );
-    throw new Error(failureMessage);
+    throw new TRPCError({ code: "BAD_GATEWAY", message: failureMessage });
   }
   return payload;
 }
