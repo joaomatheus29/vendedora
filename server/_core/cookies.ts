@@ -1,6 +1,9 @@
-import type { CookieOptions, Request } from "express";
+import type { CookieOptions } from "express";
 
-export function getSessionCookieOptions(_req: Request): CookieOptions {
-  // Preview is public HTTPS in a cross-site frame even when the upstream request is HTTP.
-  return { httpOnly: true, path: "/", sameSite: "none", secure: true };
-}
+// "lax" porque o Google e a Stripe trazem o visitante de volta por um link comum.
+export const COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: true,
+  path: "/",
+  sameSite: "lax",
+  secure: true,
+};

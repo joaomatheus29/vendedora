@@ -2,7 +2,7 @@
 
 Loja de cursos curtos e materiais digitais. React, Express, tRPC, Drizzle (MySQL) e Stripe.
 
-A base veio do template web da Manus, que fornece login, armazenamento e variáveis de ambiente (`server/_core`).
+Roda em qualquer hospedagem que aceite Docker e MySQL. O login é feito com a conta Google (`server/_core/oauth.ts`).
 
 ## Comandos
 
@@ -13,10 +13,25 @@ A base veio do template web da Manus, que fornece login, armazenamento e variáv
 
 ## Variáveis
 
-- `DATABASE_URL`
+O modelo está em `.env.example`.
+
+- `DATABASE_URL`: endereço do MySQL.
+- `SESSION_SECRET`: 32 caracteres ou mais. Trocar o valor desconecta todo mundo.
+- `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`: credenciais OAuth do tipo "Aplicativo da Web".
+- `ADMIN_EMAIL` (opcional): quem entra com este e-mail do Google vira administrador e vê os pedidos de todos.
 - `STRIPE_SECRET_KEY`: com chave de teste, o botão de compra dos cursos abre um checkout de teste. Com chave de produção, a venda de cursos fica bloqueada e o plano Pro cobra de verdade.
 - `STRIPE_WEBHOOK_SECRET`
-- `MANUS_*`: fornecidas pela plataforma.
+
+## Login com Google
+
+No Google Cloud, cadastre um URI de redirecionamento para cada endereço do site:
+
+- `https://SEU-DOMINIO/api/auth/google/callback`
+- `http://localhost:3000/api/auth/google/callback`, para desenvolvimento
+
+## Publicar na Railway
+
+A Railway usa o `Dockerfile`, que aplica as migrações antes de iniciar o site. Crie um serviço MySQL no mesmo projeto e aponte `DATABASE_URL` para ele com `${{MySQL.MYSQL_URL}}`.
 
 ## Webhook da Stripe
 

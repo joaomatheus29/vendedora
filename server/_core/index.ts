@@ -3,7 +3,6 @@ import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { publicOrigin, registerOAuthRoutes } from "./oauth";
-import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -13,7 +12,7 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
   app.disable("x-powered-by");
-  // O app só recebe tráfego pelo proxy da plataforma, com número de saltos desconhecido.
+  // O app só recebe tráfego pelo proxy da hospedagem, com número de saltos desconhecido.
   // Sem isto req.ip é o do proxy, e o limite de cadastros vale para todos os visitantes juntos.
   // O IP pode ser forjado pelo cliente: não usar para autorização.
   app.set("trust proxy", true);
@@ -50,9 +49,6 @@ async function startServer() {
   app.use(express.json({ limit: "2mb", strict: true }));
   app.use(express.urlencoded({ limit: "256kb", extended: false }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-  app.get("/api/platform/config.js", (_req, res) => {
-    res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
-  });
   registerOAuthRoutes(app);
   // tRPC API
   app.use(

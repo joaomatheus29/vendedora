@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { sdk, type AuthenticatedUser } from "../_core/sdk";
+import type { User } from "../../drizzle/schema";
+import { getSessionUser } from "../_core/session";
 import {
   getStripeConnectedAccount,
   getStripeConnectedAccountByStripeId,
@@ -57,7 +58,7 @@ function fetchAccount(stripeAccountId: string) {
   });
 }
 
-function createAccount(user: AuthenticatedUser) {
+function createAccount(user: User) {
   return stripeRequest("/accounts", {
     params: {
       type: "express",
@@ -88,7 +89,7 @@ export async function getStripeConnectStatus(userId: number) {
 
 export async function createStripeConnectOnboarding(
   req: Request,
-  user: AuthenticatedUser
+  user: User
 ) {
   const origin = siteOrigin(req);
   const existing = await getStripeConnectedAccount(user.id);
@@ -132,10 +133,8 @@ export async function handleAccountUpdated(
 }
 
 export async function stripeConnectRefreshHandler(req: Request, res: Response) {
-  let user: AuthenticatedUser;
-  try {
-    user = await sdk.authenticateRequest(req);
-  } catch {
+  const user = await getSessionUser(req).catch(() => null);
+  if (!user) {
     res.status(401).send("Entre na Vendedora para continuar o cadastro.");
     return;
   }

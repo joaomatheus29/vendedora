@@ -4,7 +4,7 @@ import {
   findProduct,
   type ProBillingInterval,
 } from "@shared/products";
-import type { AuthenticatedUser } from "../_core/sdk";
+import type { User } from "../../drizzle/schema";
 import { getPremiumEntitlement, upsertMarketplaceOrder } from "../db";
 import {
   getString,
@@ -16,7 +16,7 @@ import {
 const PIX_EXPIRATION_SECONDS = 4 * 60 * 60;
 
 type CheckoutInput = {
-  user: AuthenticatedUser;
+  user: User;
   reference: string;
   item: { name: string; description: string; amount: number; currency: string };
   metadata: Record<string, string>;
@@ -67,7 +67,7 @@ async function createCheckoutSession(input: CheckoutInput) {
 
 export async function createProCheckoutSession(
   req: Request,
-  user: AuthenticatedUser,
+  user: User,
   interval: ProBillingInterval
 ) {
   const entitlement = await getPremiumEntitlement(user.id);
@@ -97,7 +97,7 @@ export async function createProCheckoutSession(
 
 export async function createProductCheckoutSession(
   req: Request,
-  user: AuthenticatedUser,
+  user: User,
   productSlug: string
 ) {
   const product = findProduct(productSlug);

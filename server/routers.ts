@@ -2,8 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { PRODUCT_SLUGS } from "@shared/products";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getSessionCookieOptions } from "./_core/cookies";
-import { systemRouter } from "./_core/systemRouter";
+import { COOKIE_OPTIONS } from "./_core/cookies";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   createCreatorLead,
@@ -24,15 +23,10 @@ import { createRateLimiter } from "./rateLimit";
 const allowLead = createRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 });
 
 export const appRouter = router({
-  system: systemRouter,
-
   auth: router({
     me: publicProcedure.query(({ ctx }) => ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
-      ctx.res.clearCookie(COOKIE_NAME, {
-        ...getSessionCookieOptions(ctx.req),
-        maxAge: -1,
-      });
+      ctx.res.clearCookie(COOKIE_NAME, COOKIE_OPTIONS);
       return { success: true } as const;
     }),
   }),
