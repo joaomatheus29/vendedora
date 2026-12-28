@@ -1,14 +1,38 @@
-# Vendora — Produtos digitais e aulas
+# Vendedora
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+Loja de cursos curtos e materiais digitais. React, Express, tRPC, Drizzle (MySQL) e Stripe.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+A base veio do template web da Manus, que fornece login, armazenamento e variáveis de ambiente (`server/_core`).
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+## Comandos
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+- `pnpm dev`: servidor de desenvolvimento, na porta `PORT` (padrão 3000).
+- `pnpm build` e `pnpm start`: gera e serve `dist/`.
+- `pnpm check` e `pnpm test`: tipos e testes.
+- `pnpm db:migrate`: aplica as migrações. `pnpm db:push` gera e aplica uma nova a partir do schema.
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+## Variáveis
+
+- `DATABASE_URL`
+- `STRIPE_SECRET_KEY`: com chave de teste, a página do curso oferece uma compra simulada. Com chave de produção, a venda de cursos fica bloqueada e o plano Pro cobra de verdade.
+- `STRIPE_WEBHOOK_SECRET`
+- `MANUS_*`: fornecidas pela plataforma.
+
+## Webhook da Stripe
+
+Endereço: `/api/stripe/webhook`. Eventos usados:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded` e `checkout.session.async_payment_failed`
+- `payment_intent.succeeded` e `payment_intent.payment_failed`
+- `customer.subscription.created`, `.updated` e `.deleted` (assinaturas antigas)
+- `account.updated`
+
+## Onde fica cada coisa
+
+- `shared/products.ts`: cursos, categorias e preços. Cliente e servidor leem daqui.
+- `server/payments/`: `checkout` cria cobranças, `connect` cuida da conta do vendedor, `webhook` confirma pagamentos e `stripe` faz as chamadas à API.
+- `client/src/pages/`: uma página por rota.
+- `client/src/index.css`: cores, fonte e estilos base.
+
+Mais detalhes em [architecture.md](architecture.md) e [requirements.md](requirements.md).

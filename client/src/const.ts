@@ -29,10 +29,10 @@ export const loginError = () => {
 };
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
-  access_denied: "Sign-in was cancelled.",
-  provider_disabled: "This sign-in method is not available on this site.",
-  server_error: "Sign-in failed. Please try again.",
-  open_in_new_tab: "This sign-in can't open inside this preview. Open the preview in a new tab and sign in there.",
+  access_denied: "O login foi cancelado.",
+  provider_disabled: "Esta forma de login não está disponível.",
+  server_error: "Não foi possível entrar. Tente de novo.",
+  open_in_new_tab: "Este login não abre dentro da prévia. Abra o site em uma nova aba e entre por lá.",
 };
 
 // What to tell the visitor about that reason, or null when no sign-in failed.

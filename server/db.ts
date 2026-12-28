@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sum } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import {
@@ -250,25 +250,37 @@ export async function getPaymentHistory(userId: number) {
     .limit(25);
 }
 
+type OrderGroup = { status: string; paymentMethod: string; orders: number; amount: string | null };
+
+export function summarizeOrders(groups: OrderGroup[]) {
+  const totals = { paid: 0, pending: 0, failed: 0, paidCount: 0, pixCount: 0, cardCount: 0 };
+  for (const { status, paymentMethod, orders, amount } of groups) {
+    if (status === "paid" || status === "pending" || status === "failed") totals[status] += Number(amount);
+    if (status === "paid") totals.paidCount += orders;
+    if (paymentMethod === "pix") totals.pixCount += orders;
+    if (paymentMethod === "card") totals.cardCount += orders;
+  }
+  return totals;
+}
+
 export async function getMarketplaceDashboard(userId: number, includeAll = false) {
   const db = await getDb();
-  if (!db) return { orders: [], totals: { paid: 0, pending: 0, failed: 0, paidCount: 0, pixCount: 0, cardCount: 0 } };
-  const orders = includeAll
-    ? await db.select().from(marketplaceOrders).orderBy(desc(marketplaceOrders.createdAt)).limit(50)
-    : await db.select().from(marketplaceOrders)
-      .where(eq(marketplaceOrders.buyerUserId, userId))
-      .orderBy(desc(marketplaceOrders.createdAt))
-      .limit(50);
-  const totals = orders.reduce((result, order) => {
-    if (order.status === "paid") result.paid += order.amount;
-    if (order.status === "pending") result.pending += order.amount;
-    if (order.status === "failed") result.failed += order.amount;
-    if (order.status === "paid") result.paidCount += 1;
-    if (order.paymentMethod === "pix") result.pixCount += 1;
-    if (order.paymentMethod === "card") result.cardCount += 1;
-    return result;
-  }, { paid: 0, pending: 0, failed: 0, paidCount: 0, pixCount: 0, cardCount: 0 });
-  return { orders, totals };
+  if (!db) return { orders: [], totals: summarizeOrders([]) };
+  const scope = includeAll ? undefined : eq(marketplaceOrders.buyerUserId, userId);
+  const [orders, groups] = await Promise.all([
+    db.select().from(marketplaceOrders).where(scope).orderBy(desc(marketplaceOrders.createdAt)).limit(50),
+    db
+      .select({
+        status: marketplaceOrders.status,
+        paymentMethod: marketplaceOrders.paymentMethod,
+        orders: count(),
+        amount: sum(marketplaceOrders.amount),
+      })
+      .from(marketplaceOrders)
+      .where(scope)
+      .groupBy(marketplaceOrders.status, marketplaceOrders.paymentMethod),
+  ]);
+  return { orders, totals: summarizeOrders(groups) };
 }
 
 export async function upsertMarketplaceOrder(input: {
